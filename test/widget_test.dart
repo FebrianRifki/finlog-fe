@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
+import 'package:finlog_fe/core/auth/auth_store.dart';
+import 'package:finlog_fe/core/network/api_client.dart';
+import 'package:finlog_fe/data/repositories/auth_api.dart';
+import 'package:finlog_fe/modules/auth/login_controller.dart';
+import 'package:finlog_fe/modules/auth/login_view.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:finlog_fe/main.dart';
+import 'package:get/get.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('login view renders the FinLog sign in form', (tester) async {
+    Get.testMode = true;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final auth = AuthStore(AuthApi(ApiClient(Dio())));
+    Get.put<LoginController>(LoginController(auth));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpWidget(const GetMaterialApp(home: LoginView()));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Masuk ke FinLog'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Kata sandi'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
+
+    Get.reset();
   });
 }

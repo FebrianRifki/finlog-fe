@@ -35,6 +35,11 @@ migrate_working_dir/
 # Symbolication related
 app.*.symbols
 
+# Environment variables
+.env
+!.env_sample
+!.env.sample
+
 # Obfuscation related
 app.*.map.json
 

@@ -1,11 +1,11 @@
 {
-    "name": "finlog_fe",
-    "short_name": "finlog_fe",
+    "name": "FinLog",
+    "short_name": "FinLog",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F1E8",
+    "theme_color": "#245A43",
+    "description": "Buku kas bulanan untuk pemasukan, alokasi, dan pengeluaran.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
