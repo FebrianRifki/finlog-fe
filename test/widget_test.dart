@@ -19,7 +19,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Masuk ke FinLog'), findsOneWidget);
-    expect(find.text('Nama atau email'), findsOneWidget);
+    expect(find.text('Username/Email'), findsOneWidget);
     expect(find.text('Kata sandi'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
 

@@ -54,7 +54,7 @@ class LoginController extends GetxController {
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         errors.applyMessage(
-            'Gagal masuk. Periksa nama atau email dan kata sandi. Jika nama sama dengan pengguna lain, gunakan email.');
+            'Gagal masuk. Periksa username/email dan kata sandi. Jika namamu juga dipakai akun lain, gunakan email.');
       } else {
         errors.apply(error);
       }

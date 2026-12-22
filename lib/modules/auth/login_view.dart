@@ -26,16 +26,16 @@ class LoginView extends GetView<LoginController> {
             children: <Widget>[
               Obx(
                 () => AppTextField(
-                  label: 'Nama atau email',
+                  label: 'Username atau Email',
                   leading: Icons.person_outline_rounded,
-                  hint: 'Nama lengkap atau alamat email',
+                  hint: 'Nama terdaftar atau email',
                   controller: controller.loginController,
                   keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.next,
                   autofillHints: const <String>[AutofillHints.username],
                   errorText: controller.errors['login'],
                   validator: (value) =>
-                      FormValidators.name(value, label: 'Nama atau email'),
+                      FormValidators.name(value, label: 'Username atau Email'),
                   onChanged: (_) => controller.errors.clearField('login'),
                 ),
               ),
