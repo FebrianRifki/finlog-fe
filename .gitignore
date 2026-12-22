@@ -16,10 +16,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Local editor settings. Keep the shared VS Code launch configuration.
+/.vscode/settings.json
+/.vscode/*.local.json
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -30,15 +29,45 @@ migrate_working_dir/
 .packages
 .pub-cache/
 .pub/
+.fvm/
 /build/
+/coverage/
+/test/**/failures/
 
 # Symbolication related
 app.*.symbols
 
-# Environment variables
+# Local environment files and shared templates
 .env
+.env.*
 !.env_sample
 !.env.sample
+!.env.example
+!.env.template
+!.env.*.example
+
+# Private keys, app signing and provisioning
+key.properties
+*.keystore
+*.jks
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+
+# Mobile build outputs and exported packages
+*.apk
+*.apks
+*.aab
+*.ipa
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+/ios/build/
+/macos/build/
 
 # Obfuscation related
 app.*.map.json
