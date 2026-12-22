@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:finlog_fe/core/auth/auth_store.dart';
 import 'package:finlog_fe/core/network/api_client.dart';
@@ -18,9 +19,19 @@ void main() {
     await tester.pump();
 
     expect(find.text('Masuk ke FinLog'), findsOneWidget);
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Nama atau email'), findsOneWidget);
     expect(find.text('Kata sandi'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+
+    final form = Get.find<LoginController>().formKey.currentState!;
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.last, 'password123');
+    for (final login in ['Jane Doe', 'jane@example.com']) {
+      await tester.enterText(fields.first, login);
+      expect(form.validate(), isTrue);
+    }
+    await tester.enterText(fields.first, '  ');
+    expect(form.validate(), isFalse);
 
     Get.reset();
   });

@@ -4,9 +4,8 @@ Flutter client for FinLog, a monthly cash ledger. It records income,
 allocates money to budget items, and records expenses against those
 allocations.
 
-The UI follows the paper-ledger direction in `DESIGN.md`: light theme,
-editorial typography, muted paper background, and ledger green for primary
-actions. The backend contract lives in `API_DOCUMENTATION.md`.
+[DESIGN.md](DESIGN.md) describes the mobile layout, monthly figures and
+lakeside illustration. The backend contract lives in `API_DOCUMENTATION.md`.
 
 ## Requirements
 

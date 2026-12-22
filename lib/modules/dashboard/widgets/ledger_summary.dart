@@ -15,6 +15,8 @@ class LedgerSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final int unallocated = controller.unallocated;
+    final int totalIncome = controller.totalIncome;
+    final int recordedIncome = controller.totalRecordedIncome;
     final double ratio = controller.expenseRatio;
     final LedgerStatus status = ledgerStatusFor(ratio);
 
@@ -23,7 +25,7 @@ class LedgerSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.paperRaised,
         border: Border.all(color: AppColors.rule),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +38,13 @@ class LedgerSummary extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: 18),
-          _SummaryRow(label: 'Pemasukan', value: controller.income),
+          if (recordedIncome > 0) ...[
+            _SummaryRow(label: 'Pemasukan awal', value: controller.income),
+            const SizedBox(height: 10),
+            _SummaryRow(label: 'Transaksi masuk', value: recordedIncome),
+            const SizedBox(height: 10),
+          ],
+          _SummaryRow(label: 'Total pemasukan', value: totalIncome),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Dialokasikan', value: controller.totalAllocated),
           const SizedBox(height: 10),
@@ -70,7 +78,7 @@ class LedgerSummary extends StatelessWidget {
                 ),
               ),
               Text(
-                '${(ratio * 100).round()}%',
+                totalIncome > 0 ? '${(ratio * 100).round()}%' : '—',
                 style: textTheme.titleSmall?.copyWith(
                   color: ledgerStatusTextColor(status),
                 ),
@@ -79,10 +87,10 @@ class LedgerSummary extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           LedgerProgress(
-            ratio: ratio,
+            ratio: totalIncome > 0 ? ratio : 0,
             semanticLabel:
                 'Terpakai ${Formatters.currency(controller.totalExpense)} '
-                'dari pemasukan ${Formatters.currency(controller.income)}',
+                'dari pemasukan ${Formatters.currency(totalIncome)}',
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -128,14 +136,19 @@ class _SummaryRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        AmountText(
-          value,
-          style: (emphasize ? textTheme.titleMedium : textTheme.bodyMedium)
-              ?.copyWith(
-            color: color,
-            fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
-          ),
-        ),
+        Expanded(
+            child: FittedBox(
+                alignment: Alignment.centerRight,
+                fit: BoxFit.scaleDown,
+                child: AmountText(
+                  value,
+                  style:
+                      (emphasize ? textTheme.titleMedium : textTheme.bodyMedium)
+                          ?.copyWith(
+                    color: color,
+                    fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ))),
       ],
     );
   }

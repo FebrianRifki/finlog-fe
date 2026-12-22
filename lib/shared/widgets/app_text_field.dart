@@ -1,3 +1,4 @@
+import 'package:finlog_fe/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,7 @@ class AppTextField extends StatelessWidget {
     this.onChanged,
     this.validator,
     this.prefixText,
+    this.leading,
     this.suffixIcon,
     this.readOnly = false,
     this.onTap,
@@ -34,6 +36,7 @@ class AppTextField extends StatelessWidget {
   final bool obscureText;
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
+  final IconData? leading;
   final String? prefixText;
   final Widget? suffixIcon;
   final bool readOnly;
@@ -47,7 +50,7 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final field = TextFormField(
       controller: controller,
       focusNode: focusNode,
       enabled: enabled,
@@ -64,12 +67,25 @@ class AppTextField extends StatelessWidget {
       validator: validator,
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: leading == null ? label : null,
+        prefixIcon: leading == null
+            ? null
+            : Icon(leading, size: 20, color: AppColors.inkMuted),
+        fillColor: leading == null ? null : AppColors.paper,
         hintText: hint,
         errorText: errorText,
         prefixText: prefixText,
         suffixIcon: suffixIcon,
       ),
+    );
+    if (leading == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Semantics(label: label, child: field),
+      ],
     );
   }
 }

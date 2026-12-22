@@ -61,7 +61,10 @@ class DashboardController extends GetxController {
         .fold<int>(0, (sum, transaction) => sum + transaction.amount);
   }
 
-  int get remaining => income - totalExpense;
+  // Keep the editable budget separate from income added through transactions.
+  int get totalIncome => income + totalRecordedIncome;
+
+  int get remaining => totalIncome - totalExpense;
 
   int get transactionCount => transactions.length;
 
@@ -76,21 +79,30 @@ class DashboardController extends GetxController {
   }
 
   double get expenseRatio {
-    if (income <= 0) {
+    final available = totalIncome;
+    if (available <= 0) {
       return totalExpense > 0 ? 1.1 : 0;
     }
-    return totalExpense / income;
+    return totalExpense / available;
   }
 
-  List<TransactionModel> get recentTransactions {
-    final List<TransactionModel> sorted =
-        List<TransactionModel>.from(transactions);
+  static const int recentTransactionLimit = 5;
+
+  List<TransactionModel> get recentTransactions =>
+      _newestFirst(transactions).take(recentTransactionLimit).toList();
+
+  // Full history must not replace the selected month's balance data.
+  Future<List<TransactionModel>> fetchTransactionHistory() async =>
+      _newestFirst(await _transactions.list());
+
+  static List<TransactionModel> _newestFirst(List<TransactionModel> rows) {
+    final sorted = List<TransactionModel>.of(rows);
     sorted.sort((a, b) {
       final int byDate = b.date.compareTo(a.date);
       if (byDate != 0) return byDate;
       return b.id.compareTo(a.id);
     });
-    return sorted.take(10).toList();
+    return sorted;
   }
 
   int spentForAllocation(int allocationId) {
@@ -127,6 +139,7 @@ class DashboardController extends GetxController {
       isLoading.value = true;
     }
     errorMessage.value = '';
+    update();
 
     try {
       final List<MonthlyBudgetModel> budgets = await _budgets.list(
@@ -170,8 +183,15 @@ class DashboardController extends GetxController {
     } finally {
       if (request == _requestId) {
         isLoading.value = false;
+        if (!isClosed) update();
       }
     }
+  }
+
+  Future<void> refreshAfterPlan(DateTime previousMonth) async {
+    final changed = month != previousMonth;
+    if (changed) _resetMonth();
+    await load(showSpinner: changed);
   }
 
   Future<void> previousMonth() async {
@@ -207,6 +227,18 @@ class DashboardController extends GetxController {
 
   Future<void> addTransaction(CreateTransactionPayload payload) async {
     await _transactions.create(payload);
+    await load(showSpinner: false);
+  }
+
+  Future<void> updateDetails(int id, CreateTransactionPayload values) async {
+    await _transactions.update(
+        id,
+        UpdateTransactionPayload(
+          name: values.name,
+          amount: values.amount,
+          description: values.description ?? '',
+          items: values.items ?? const [],
+        ));
     await load(showSpinner: false);
   }
 

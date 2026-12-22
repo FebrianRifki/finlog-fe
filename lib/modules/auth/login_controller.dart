@@ -13,7 +13,7 @@ class LoginController extends GetxController {
   final AuthStore _auth;
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController();
+  final TextEditingController loginController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final FormErrorState errors = FormErrorState();
 
@@ -46,13 +46,18 @@ class LoginController extends GetxController {
     try {
       await _auth.login(
         LoginPayload(
-          email: emailController.text.trim().toLowerCase(),
+          login: loginController.text.trim(),
           password: passwordController.text,
         ),
       );
       Get.offAllNamed(AppRoutes.dashboard);
     } on ApiException catch (error) {
-      errors.apply(error);
+      if (error.statusCode == 401) {
+        errors.applyMessage(
+            'Gagal masuk. Periksa nama atau email dan kata sandi. Jika nama sama dengan pengguna lain, gunakan email.');
+      } else {
+        errors.apply(error);
+      }
     } catch (_) {
       errors.applyMessage('Tidak dapat masuk. Coba lagi.');
     } finally {
@@ -62,7 +67,7 @@ class LoginController extends GetxController {
 
   @override
   void onClose() {
-    emailController.dispose();
+    loginController.dispose();
     passwordController.dispose();
     super.onClose();
   }

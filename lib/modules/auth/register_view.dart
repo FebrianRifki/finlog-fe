@@ -17,7 +17,8 @@ class RegisterView extends GetView<RegisterController> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Buat akun FinLog',
-      description: 'Satu akun untuk mencatat anggaran tiap bulan.',
+      description: 'Mulai rencanakan pengeluaran bulananmu.',
+      compact: true,
       form: AutofillGroup(
         child: Form(
           key: controller.formKey,
@@ -27,6 +28,7 @@ class RegisterView extends GetView<RegisterController> {
               Obx(
                 () => AppTextField(
                   label: 'Nama',
+                  leading: Icons.person_outline_rounded,
                   hint: 'Nama yang ingin dipakai',
                   controller: controller.nameController,
                   textCapitalization: TextCapitalization.words,
@@ -37,10 +39,11 @@ class RegisterView extends GetView<RegisterController> {
                   onChanged: (_) => controller.errors.clearField('name'),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               Obx(
                 () => AppTextField(
                   label: 'Email',
+                  leading: Icons.mail_outline_rounded,
                   hint: 'nama@contoh.com',
                   controller: controller.emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -51,10 +54,11 @@ class RegisterView extends GetView<RegisterController> {
                   onChanged: (_) => controller.errors.clearField('email'),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               Obx(
                 () => AppTextField(
                   label: 'Kata sandi',
+                  leading: Icons.lock_outline_rounded,
                   hint: 'Minimal 8 karakter',
                   controller: controller.passwordController,
                   obscureText: controller.obscurePassword.value,
@@ -76,10 +80,12 @@ class RegisterView extends GetView<RegisterController> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               Obx(
                 () => AppTextField(
                   label: 'Ulangi kata sandi',
+                  leading: Icons.lock_outline_rounded,
+                  hint: 'Masukkan ulang kata sandi',
                   controller: controller.confirmationController,
                   obscureText: controller.obscureConfirmation.value,
                   textInputAction: TextInputAction.done,
@@ -106,12 +112,13 @@ class RegisterView extends GetView<RegisterController> {
               ),
               Obx(
                 () => Padding(
-                  padding: const EdgeInsets.only(top: 16),
+                  padding: EdgeInsets.only(
+                      top: controller.errors.message.value.isEmpty ? 0 : 16),
                   child:
                       FormErrorBanner(message: controller.errors.message.value),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Obx(
                 () => PrimaryButton(
                   label: 'Buat akun',
@@ -125,6 +132,7 @@ class RegisterView extends GetView<RegisterController> {
         ),
       ),
       footer: Wrap(
+        alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           Text(

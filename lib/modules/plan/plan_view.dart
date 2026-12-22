@@ -12,6 +12,7 @@ import 'package:finlog_fe/modules/plan/plan_controller.dart';
 import 'package:finlog_fe/modules/plan/widgets/plan_forms.dart';
 import 'package:finlog_fe/shared/layout/responsive.dart';
 import 'package:finlog_fe/shared/widgets/amount_text.dart';
+import 'package:finlog_fe/shared/widgets/budget_card.dart';
 import 'package:finlog_fe/shared/widgets/app_form_sheet.dart';
 import 'package:finlog_fe/shared/widgets/confirm_dialog.dart';
 import 'package:finlog_fe/shared/widgets/empty_state.dart';
@@ -27,20 +28,7 @@ class PlanView extends GetView<PlanController> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 8,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Text('Rencana'),
-            Obx(
-              () => Text(
-                controller.monthLabel,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.inkMuted,
-                    ),
-              ),
-            ),
-          ],
-        ),
+        title: const Text('Rencana bulanan'),
         actions: <Widget>[
           Obx(
             () => IconButton(
@@ -54,11 +42,8 @@ class PlanView extends GetView<PlanController> {
           const SizedBox(width: 8),
         ],
       ),
-      body: Obx(() {
-        if (controller.isLoading.value &&
-            controller.budget.value == null &&
-            controller.categories.isEmpty &&
-            controller.errorMessage.value.isEmpty) {
+      body: GetBuilder<PlanController>(builder: (controller) {
+        if (controller.isLoading.value) {
           return _PlanLoading(monthLabel: controller.monthLabel);
         }
 
@@ -78,7 +63,7 @@ class PlanView extends GetView<PlanController> {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.symmetric(
-                  vertical: 20,
+                  vertical: 8,
                   horizontal: Responsive.pagePadding(constraints.maxWidth),
                 ),
                 children: <Widget>[
@@ -88,18 +73,14 @@ class PlanView extends GetView<PlanController> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              MonthSelector(
-                                month: controller.month,
-                                onPrevious: controller.isLoading.value
-                                    ? () {}
-                                    : () => controller.previousMonth(),
-                                onNext: controller.isLoading.value
-                                    ? () {}
-                                    : () => controller.nextMonth(),
-                              ),
-                            ],
+                          MonthSelector(
+                            month: controller.month,
+                            onPrevious: controller.isLoading.value
+                                ? null
+                                : controller.previousMonth,
+                            onNext: controller.isLoading.value
+                                ? null
+                                : controller.nextMonth,
                           ),
                           if (controller
                               .errorMessage.value.isNotEmpty) ...<Widget>[
@@ -108,22 +89,22 @@ class PlanView extends GetView<PlanController> {
                               message: controller.errorMessage.value,
                             ),
                           ],
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
                           _BudgetSection(
                             controller: controller,
                             onEdit: () => _openBudgetForm(context),
                           ),
-                          const SizedBox(height: 32),
-                          _AllocationsSection(
-                            controller: controller,
-                            onAdd: () => _openCreateAllocation(context),
-                            onSetupBudget: () => _openBudgetForm(context),
-                            onEdit: (allocation) =>
-                                _openEditAllocation(context, allocation),
-                            onDelete: (allocation) =>
-                                _confirmDeleteAllocation(context, allocation),
-                          ),
-                          const SizedBox(height: 32),
+                          if (controller.hasBudget) const SizedBox(height: 22),
+                          if (controller.hasBudget)
+                            _AllocationsSection(
+                              controller: controller,
+                              onAdd: () => _openCreateAllocation(context),
+                              onEdit: (allocation) =>
+                                  _openEditAllocation(context, allocation),
+                              onDelete: (allocation) =>
+                                  _confirmDeleteAllocation(context, allocation),
+                            ),
+                          const SizedBox(height: 22),
                           _CategoriesSection(
                             controller: controller,
                             onAddCategory: () => _openCategoryForm(context),
@@ -378,84 +359,22 @@ class _BudgetSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SectionHeader(
-          title: 'Pemasukan ${controller.monthLabel}',
-          subtitle: 'Batas seluruh target pos pada bulan ini.',
-          trailing: TextButton(
-            onPressed: onEdit,
-            child: Text(controller.hasBudget ? 'Ubah' : 'Atur'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        if (!controller.hasBudget)
-          EmptyState(
-            icon: Icons.edit_calendar_outlined,
-            title: 'Belum ada pemasukan',
-            message:
-                'Isi pemasukan bulan ini supaya target pos dan sisa uang bisa '
-                'dihitung.',
-            actionLabel: 'Atur pemasukan',
-            onAction: onEdit,
-          )
-        else
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.paperRaised,
-              border: Border.all(color: AppColors.rule),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Pemasukan',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ),
-                    AmountText(
-                      controller.income,
-                      style: textTheme.headlineSmall?.copyWith(
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Divider(height: 1),
-                const SizedBox(height: 12),
-                _AmountRow(
-                  label: 'Dialokasikan',
-                  value: controller.totalAllocated,
-                ),
-                const SizedBox(height: 8),
-                _AmountRow(
-                  label: 'Belum dialokasikan',
-                  value: controller.unallocated,
-                  color: controller.unallocated < 0 ? AppColors.danger : null,
-                  emphasize: true,
-                ),
-                const SizedBox(height: 8),
-                _AmountRow(
-                  label: 'Pengeluaran tercatat',
-                  value: controller.totalExpense,
-                ),
-              ],
-            ),
-          ),
-      ],
+    final remaining = controller.unallocated;
+    return BudgetCard(
+      label: 'Pemasukan awal',
+      onEdit: onEdit,
+      value: controller.hasBudget ? controller.income : null,
+      content: Column(children: [
+        _AmountRow(label: 'Dialokasikan', value: controller.totalAllocated),
+        const SizedBox(height: 10),
+        _AmountRow(
+            label: remaining < 0 ? 'Kelebihan alokasi' : 'Belum dialokasikan',
+            value: remaining.abs(),
+            color: remaining < 0 ? BudgetCard.peach : BudgetCard.mint,
+            emphasize: true),
+        const SizedBox(height: 10),
+        _AmountRow(label: 'Pengeluaran', value: controller.totalExpense),
+      ]),
     );
   }
 }
@@ -464,14 +383,12 @@ class _AllocationsSection extends StatelessWidget {
   const _AllocationsSection({
     required this.controller,
     required this.onAdd,
-    required this.onSetupBudget,
     required this.onEdit,
     required this.onDelete,
   });
 
   final PlanController controller;
   final VoidCallback onAdd;
-  final VoidCallback onSetupBudget;
   final ValueChanged<BudgetAllocationModel> onEdit;
   final ValueChanged<BudgetAllocationModel> onDelete;
 
@@ -485,23 +402,16 @@ class _AllocationsSection extends StatelessWidget {
       children: <Widget>[
         SectionHeader(
           title: 'Alokasi bulan ini',
-          subtitle: 'Target pengeluaran tiap pos, bukan realisasi.',
-          trailing: TextButton(
-            onPressed: canAdd ? onAdd : null,
-            child: const Text('Tambah'),
-          ),
+          subtitle: 'Batas pengeluaran per pos.',
+          trailing: !canAdd || controller.allocations.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: onAdd,
+                  child: const Text('Tambah'),
+                ),
         ),
         const SizedBox(height: 14),
-        if (!controller.hasBudget)
-          EmptyState(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Alokasi menunggu pemasukan',
-            message:
-                'Atur pemasukan bulan ini dulu, lalu bagi ke pos pengeluaran.',
-            actionLabel: 'Atur pemasukan',
-            onAction: onSetupBudget,
-          )
-        else if (controller.items.isEmpty)
+        if (controller.items.isEmpty)
           const EmptyState(
             icon: Icons.list_alt_outlined,
             title: 'Belum ada pos',
@@ -561,17 +471,17 @@ class _AllocationRow extends StatelessWidget {
     final LedgerStatus status = ledgerStatusFor(ratio);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
       decoration: BoxDecoration(
         color: AppColors.paperRaised,
         border: Border.all(color: AppColors.rule),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Expanded(
                 child: Column(
@@ -591,10 +501,12 @@ class _AllocationRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              AmountText(
-                allocation.targetAmount,
-                style: textTheme.titleSmall,
-              ),
+              Expanded(
+                  child: FittedBox(
+                      alignment: Alignment.centerRight,
+                      fit: BoxFit.scaleDown,
+                      child: AmountText(allocation.targetAmount,
+                          style: textTheme.titleSmall))),
               PopupMenuButton<String>(
                 tooltip: 'Aksi alokasi',
                 onSelected: (value) {
@@ -614,17 +526,19 @@ class _AllocationRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           LedgerProgress(
-            ratio: ratio,
+            ratio: allocation.targetAmount > 0 ? ratio : 0,
             semanticLabel: 'Terpakai ${Formatters.currency(spent)} dari target '
                 '${Formatters.currency(allocation.targetAmount)}',
           ),
           const SizedBox(height: 6),
           Text(
-            '${ledgerStatusLabel(status)}. Terpakai '
-            '${Formatters.currency(spent)}, sisa '
-            '${Formatters.currency(remaining < 0 ? 0 : remaining)}.',
+            allocation.targetAmount <= 0
+                ? 'Target belum diisi · Terpakai ${Formatters.currency(spent)}'
+                : '${ledgerStatusLabel(status)} · ${(ratio * 100).round()}% terpakai\n'
+                    '${Formatters.currency(spent)} terpakai, '
+                    '${remaining < 0 ? "lebih" : "sisa"} ${Formatters.currency(remaining.abs())}',
             style: textTheme.bodySmall?.copyWith(
               color: ledgerStatusTextColor(status),
             ),
@@ -661,13 +575,13 @@ class _CategoriesSection extends StatelessWidget {
       children: <Widget>[
         SectionHeader(
           title: 'Kategori dan pos',
-          subtitle:
-              'Kategori mengelompokkan pos. Hapus hanya data yang tidak dipakai.',
-          trailing: TextButton.icon(
-            onPressed: onAddCategory,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Kategori'),
-          ),
+          trailing: controller.categories.isEmpty
+              ? null
+              : TextButton.icon(
+                  onPressed: onAddCategory,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Kategori'),
+                ),
         ),
         const SizedBox(height: 14),
         if (controller.categories.isEmpty)
@@ -735,7 +649,7 @@ class _CategoryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.paperRaised,
         border: Border.all(color: AppColors.rule),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,18 +818,23 @@ class _AmountRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
+            style: textTheme.bodyMedium?.copyWith(color: BudgetCard.muted),
           ),
         ),
         const SizedBox(width: 12),
-        AmountText(
-          value,
-          style: (emphasize ? textTheme.titleMedium : textTheme.bodyMedium)
-              ?.copyWith(
-            color: color,
-            fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
-          ),
-        ),
+        Expanded(
+            child: FittedBox(
+                alignment: Alignment.centerRight,
+                fit: BoxFit.scaleDown,
+                child: AmountText(
+                  value,
+                  style:
+                      (emphasize ? textTheme.titleMedium : textTheme.bodyMedium)
+                          ?.copyWith(
+                    color: color ?? Colors.white,
+                    fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ))),
       ],
     );
   }
@@ -1002,7 +921,7 @@ class _PlanErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.dangerWash,
-        border: Border.all(color: AppColors.danger.withOpacity(0.4)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

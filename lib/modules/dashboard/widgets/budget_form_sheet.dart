@@ -91,8 +91,8 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'Pemasukan dipakai sebagai batas seluruh pos bulan ini. '
-            'Isi angka bulat rupiah tanpa tanda minus.',
+            'Isi pemasukan awal saja. Dashboard otomatis menambahkan '
+            'pemasukan yang kamu catat sebagai transaksi.',
             style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: 18),

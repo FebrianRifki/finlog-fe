@@ -115,6 +115,7 @@ class PlanController extends GetxController {
       isLoading.value = true;
     }
     errorMessage.value = '';
+    update();
 
     try {
       final List<MonthlyBudgetModel> budgets = await _budgets.list(
@@ -163,6 +164,7 @@ class PlanController extends GetxController {
     } finally {
       if (request == _requestId) {
         isLoading.value = false;
+        if (!isClosed) update();
       }
     }
   }

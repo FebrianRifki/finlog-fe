@@ -1,223 +1,106 @@
 import 'package:flutter/material.dart';
-
-import 'package:finlog_fe/core/theme/app_theme.dart';
 import 'package:finlog_fe/core/utils/formatters.dart';
 import 'package:finlog_fe/modules/dashboard/dashboard_controller.dart';
 import 'package:finlog_fe/shared/widgets/amount_text.dart';
-import 'package:finlog_fe/shared/widgets/ledger_progress.dart';
+import 'package:finlog_fe/shared/widgets/budget_card.dart';
 
 class BalanceSection extends StatelessWidget {
-  const BalanceSection({
-    super.key,
-    required this.controller,
-    required this.onAddTransaction,
-    required this.onEditBudget,
-    required this.onOpenPlan,
-  });
+  const BalanceSection(
+      {super.key,
+      required this.controller,
+      required this.onAddTransaction,
+      required this.onEditBudget});
 
   final DashboardController controller;
   final VoidCallback onAddTransaction;
   final VoidCallback onEditBudget;
-  final VoidCallback onOpenPlan;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final text = Theme.of(context).textTheme;
     final remaining = controller.remaining;
+    final totalIncome = controller.totalIncome;
+    final showBalance = controller.hasBudget || totalIncome > 0;
     final ratio = controller.expenseRatio;
-    final status = ledgerStatusFor(ratio);
-
+    final progressLabel = remaining < 0
+        ? 'Melebihi pemasukan ${Formatters.currency(-remaining)}'
+        : totalIncome == 0
+            ? 'Belum ada pemasukan'
+            : '${(ratio * 100).round()}% dari pemasukan terpakai';
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          'Sisa pemasukan bulan ini',
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
-        ),
-        const SizedBox(height: 6),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: AmountText(
-            remaining,
-            style: textTheme.displayLarge?.copyWith(
-              color: remaining < 0 ? AppColors.danger : AppColors.ink,
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BudgetCard(
+          label: showBalance
+              ? 'Sisa pemasukan'
+              : 'Rencana ${controller.monthLabel}',
+          value: showBalance ? remaining : null,
+          onEdit: onEditBudget,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(
+                    child: _Fact(
+                        label: 'Total pemasukan',
+                        value: totalIncome,
+                        income: true)),
+                const SizedBox(width: 16),
+                Expanded(
+                    child: _Fact(
+                        label: 'Pengeluaran', value: controller.totalExpense)),
+              ]),
+              const SizedBox(height: 18),
+              if (totalIncome > 0)
+                LinearProgressIndicator(
+                  borderRadius: BorderRadius.circular(6),
+                  value: ratio.clamp(0.0, 1.0),
+                  minHeight: 7,
+                  color: ratio >= .8 ? BudgetCard.peach : BudgetCard.mint,
+                  backgroundColor: Colors.white.withValues(alpha: .18),
+                  semanticsLabel: 'Pemasukan terpakai',
+                ),
+              const SizedBox(height: 8),
+              Text(progressLabel,
+                  style: text.bodySmall?.copyWith(
+                    color: remaining < 0 ? BudgetCard.peach : BudgetCard.muted,
+                  )),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 28,
-          runSpacing: 12,
-          children: <Widget>[
-            _Fact(label: 'Pemasukan', value: controller.income),
-            _Fact(label: 'Pengeluaran', value: controller.totalExpense),
-            _Fact(label: 'Dialokasikan', value: controller.totalAllocated),
-          ],
-        ),
-        const SizedBox(height: 22),
-        _ExpenseProgress(
-          ratio: ratio,
-          status: status,
-          totalExpense: controller.totalExpense,
-          income: controller.income,
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: <Widget>[
-            FilledButton.icon(
-              onPressed: onAddTransaction,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Catat transaksi'),
-            ),
-            OutlinedButton(
-              onPressed: onEditBudget,
-              child: const Text('Atur pemasukan'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        _AllocationNotice(controller: controller, onOpenPlan: onOpenPlan),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+            icon: const Icon(Icons.add_rounded, size: 22),
+            onPressed: onAddTransaction,
+            label: const Text('Catat transaksi')),
       ],
     );
   }
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
-
+  const _Fact({required this.label, required this.value, this.income = false});
   final String label;
   final int value;
+  final bool income;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          label,
-          style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-        ),
-        const SizedBox(height: 2),
-        AmountText(value, style: textTheme.titleSmall),
-      ],
-    );
-  }
-}
-
-class _ExpenseProgress extends StatelessWidget {
-  const _ExpenseProgress({
-    required this.ratio,
-    required this.status,
-    required this.totalExpense,
-    required this.income,
-  });
-
-  final double ratio;
-  final LedgerStatus status;
-  final int totalExpense;
-  final int income;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final percent = (ratio * 100).round();
-    final over = totalExpense - income;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                'Terpakai dari pemasukan',
-                style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-              ),
-            ),
-            Text('$percent%', style: textTheme.titleSmall),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LedgerProgress(
-          ratio: ratio,
-          semanticLabel:
-              'Terpakai ${Formatters.currency(totalExpense)} dari pemasukan ${Formatters.currency(income)}',
-        ),
-        if (over > 0) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(
-            'Pengeluaran melewati pemasukan sebesar ${Formatters.currency(over)}.',
-            style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _AllocationNotice extends StatelessWidget {
-  const _AllocationNotice({
-    required this.controller,
-    required this.onOpenPlan,
-  });
-
-  final DashboardController controller;
-  final VoidCallback onOpenPlan;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final unallocated = controller.unallocated;
-
-    if (controller.totalAllocated == 0) {
-      return Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
-        children: <Widget>[
-          Text(
-            'Pemasukan belum dibagi ke pos.',
-            style: textTheme.bodySmall?.copyWith(color: AppColors.accentText),
-          ),
-          TextButton(
-            onPressed: onOpenPlan,
-            child: const Text('Buka Rencana'),
-          ),
-        ],
-      );
-    }
-
-    if (unallocated > 0) {
-      return Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
-        children: <Widget>[
-          Text(
-            'Belum dialokasikan ${Formatters.currency(unallocated)}.',
-            style: textTheme.bodySmall?.copyWith(color: AppColors.accentText),
-          ),
-          TextButton(
-            onPressed: onOpenPlan,
-            child: const Text('Bagi ke pos'),
-          ),
-        ],
-      );
-    }
-
-    if (unallocated < 0) {
-      return Text(
-        'Alokasi melebihi pemasukan sebesar ${Formatters.currency(-unallocated)}.',
-        style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-      );
-    }
-
-    return Text(
-      'Semua pemasukan sudah dialokasikan.',
-      style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-    );
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(income ? Icons.south_west_rounded : Icons.north_east_rounded,
+            size: 16, color: income ? BudgetCard.mint : BudgetCard.peach),
+        const SizedBox(width: 5),
+        Flexible(
+            child: Text(label,
+                style: text.bodySmall?.copyWith(color: BudgetCard.muted))),
+      ]),
+      const SizedBox(height: 5),
+      FittedBox(
+          fit: BoxFit.scaleDown,
+          child: AmountText(value,
+              style: text.titleMedium?.copyWith(color: Colors.white))),
+    ]);
   }
 }

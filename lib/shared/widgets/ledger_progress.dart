@@ -61,10 +61,10 @@ class LedgerProgress extends StatelessWidget {
     return Semantics(
       label: semanticLabel,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
         child: LinearProgressIndicator(
           value: ratio.clamp(0.0, 1.0),
-          minHeight: 6,
+          minHeight: 8,
           backgroundColor: AppColors.rule,
           valueColor: AlwaysStoppedAnimation<Color>(color),
         ),

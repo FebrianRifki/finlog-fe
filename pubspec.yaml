@@ -28,6 +28,7 @@ flutter:
   uses-material-design: true
   assets:
     - .env
+    - assets/brand/finlog.png
     - assets/fonts/OFL-Newsreader.txt
     - assets/fonts/OFL-PublicSans.txt
   fonts:

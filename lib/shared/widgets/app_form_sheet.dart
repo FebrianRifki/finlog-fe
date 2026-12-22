@@ -16,7 +16,7 @@ Future<T?> showAppForm<T>({
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: AppColors.ink.withOpacity(0.44),
+      barrierColor: AppColors.ink.withValues(alpha: 0.44),
       builder: (sheetContext) {
         return Padding(
           padding: EdgeInsets.only(
@@ -34,7 +34,7 @@ Future<T?> showAppForm<T>({
 
   return showDialog<T>(
     context: context,
-    barrierColor: AppColors.ink.withOpacity(0.44),
+    barrierColor: AppColors.ink.withValues(alpha: 0.44),
     builder: (dialogContext) {
       return _DialogFrame(
         title: title,
@@ -63,7 +63,7 @@ class _SheetFrame extends StatelessWidget {
     return Material(
       color: AppColors.paperRaised,
       clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       child: SafeArea(
         top: false,
         child: ConstrainedBox(

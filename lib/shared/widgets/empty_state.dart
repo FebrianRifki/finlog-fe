@@ -27,14 +27,15 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.paperRaised,
-        border: Border.all(color: AppColors.rule),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 24, color: AppColors.inkMuted),
+            CircleAvatar(
+                backgroundColor: AppColors.primaryWash,
+                child: Icon(icon, size: 22, color: AppColors.primary)),
             const SizedBox(height: 14),
           ],
           Text(title, style: textTheme.titleMedium),

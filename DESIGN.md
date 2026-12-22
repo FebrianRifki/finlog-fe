@@ -1,73 +1,39 @@
-# FinLog design direction
+# FinLog interface
 
-This direction was authored for this build. It was not supplied by the product owner, so treat it as a working proposal that can be replaced without changing the API layer.
+FinLog is a monthly budget tracker in Indonesian. The dashboard leads with the amount left after expenses. The plan shows how much of the month's income still needs a category. These values answer different questions.
 
-## Design read
+## Monthly figures
 
-Reading this as a personal monthly budget dashboard for Indonesian households, in a paper-ledger editorial style, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+- **Sisa pemasukan** adds the selected month's income transactions to the starting income and subtracts that month's expenses. The spending percentage uses the same total income.
+- **Belum dialokasikan** subtracts allocation targets from the starting income in the plan. Editing the plan only changes that starting amount.
+- **Alokasi** compares each item's spending with its own target. A label accompanies the progress color at 80% and above the limit. When no target exists, show that state instead of a percentage.
+- Show amounts in Indonesian rupiah with tabular figures. Keep the unit and digits together, and align amounts to the right in rows.
 
-## What the screen is for
+## Visual identity
 
-FinLog answers one question before anything else: how much of this month's income is still unspoken for. The dashboard is a ledger, not a wall of metric cards. The user reads the remaining balance, checks which allocation is close to its limit, and records a transaction or adjusts the plan.
+The FinLog mark combines a sailboat with an open ledger. The three strips of sail echo transaction rows. Use `web/mark.svg` as the source for the splash images. Keep the mark centered at 112 logical pixels on mint (`#DCF3EC`) while Flutter loads. Android uses the same mark on a transparent 288 dp canvas to fit the system splash screen.
 
-## Identity
+The login and registration screens use an original lakeside illustration. The small version on the budget card connects these screens to the dashboard and plan. Draw it with `LakeScene` and keep the main amount readable over the dark background.
 
-- The metaphor is a household cash book: paper, ink, ruled rows, and a handwritten-looking display face.
-- The wordmark is text only. No generated logo, avatar, or illustration is used.
-- The recurring motif is the ledger row: a label on the left, a tabular amount on the right, and a thin rule between entries.
+Use the bundled Newsreader face for the FinLog wordmark and Public Sans for labels, values and controls. Both fonts ship under the SIL Open Font License.
 
-## Palette
+| Role | Color |
+| --- | --- |
+| Page | `#F4F8F7` |
+| Form and list surfaces | `#FFFFFF` |
+| Main text | `#112F32` |
+| Secondary text | `#53696C` |
+| Primary actions | `#007568` |
+| Budget card | `#073E3D` |
+| Progress on the dark card | `#91F3CE` |
+| Near-limit progress | `#E88336` |
+| Near-limit text on white | `#91420B` |
+| Overspending and destructive actions | `#B23C34` |
 
-| Token | Value | Reason |
-| --- | --- | --- |
-| Paper | `#F5F1E8` | Warm, low-glare base that separates FinLog from the default white dashboard. |
-| Raised paper | `#FFFDF7` | Slight lift for inputs and sheets without shadows. |
-| Ink | `#1D2723` | Near-black green ink for primary text. |
-| Muted ink | `#55625B` | Secondary text with AA contrast on paper. |
-| Ledger green | `#245A43` | Primary action and positive states. Reads as ink, not a tech accent. |
-| Amber | `#B46A12` | The one accent. Used for a near-limit allocation and for warnings. |
-| Amber text | `#8B4C08` | Darker amber for small text that must reach AA contrast on paper. |
-| Amber bar | `#C47A1B` | Progress fill for a near-limit allocation, never used for body text. |
-| Danger | `#A63D2F` | Overspent allocations and destructive actions. |
-| Rule | `#D9D2C3` | Structural dividers, not decoration. |
+## Layout and behavior
 
-The palette stays inside two cores (paper and ink) plus one green and one amber accent. Color carries state, not decoration.
+The phone layout puts the month selector above the budget card. Keep **Catat transaksi** directly underneath, including when income has yet to be entered. Open forms as scrollable bottom sheets on phones and dialogs on larger screens. On wide screens, the monthly summary sits beside the dashboard.
 
-## Typography
+Keep the selected month when moving between the dashboard and plan. Refresh the dashboard when the plan closes. Preserve the visible list during a same-month refresh. Show a loading state when switching months so that the previous month's figures are never labeled with the new month.
 
-- **Newsreader** for display numbers and page headings. A serif face gives the ledger a printed, household-record voice instead of the default product-sans look.
-- **Public Sans** for body, labels, and controls. It has an open, plain reading rhythm for dense financial rows.
-- Both faces are bundled with the app under the SIL Open Font License. No runtime font fetch.
-
-## Layout
-
-- One focal point per screen: the remaining balance on the dashboard, and the account form on the login screen.
-- Mobile: one column, 20 px page padding, 48 px minimum controls.
-- Tablet: two columns where content supports it, never a squeezed desktop row.
-- Desktop: content capped at 1120 px, with a narrow ledger summary beside the main ledger.
-- Sections vary in composition. The balance is a full-width statement, allocations are ruled rows with progress, and transactions are a dated ledger list.
-
-## Surfaces and decoration
-
-- Border radius is deliberate and small: 8 px for controls, 12 px for sheets, 4 px for the month control. Nothing is pill-shaped.
-- No gradients, glow, glass, stock patterns, or floating shadows. Sheets and dialogs are separated by a rule and a solid surface.
-- Icons are limited to actions whose meaning is obvious: add, previous, next, visibility, delete, and account. Every icon-only control has a tooltip.
-
-## States
-
-- Loading names the period being loaded.
-- Empty states explain what is missing and offer the action that fills it.
-- Errors state what failed and offer a retry.
-- Overspent, near-limit, and on-track allocations are distinguished by both progress color and a text label, never by color alone.
-
-## Motion
-
-MOTION 1. Only press feedback, route transitions, the pull-to-refresh indicator, and the loading spinner move. No endless pulses or decorative animation.
-
-## Accessibility
-
-- All interactive targets are at least 44 px, most are 48 px.
-- Text contrast targets WCAG AA. Amber text uses `#8B4C08`; `#C47A1B` is reserved for non-text bars.
-- Every form field has a persistent visible label, including the amount and date fields.
-- Every icon-only button has a tooltip and a semantic label.
-- Focus is visible through Material focus overlays and a 2 px focused input border.
+Use the layout tests in `test/finance_layout_test.dart` to exercise the main screens at 320, 390 and 1280 logical pixels with sample data.

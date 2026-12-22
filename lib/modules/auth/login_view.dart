@@ -17,7 +17,7 @@ class LoginView extends GetView<LoginController> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       title: 'Masuk ke FinLog',
-      description: 'Lanjutkan catatan pemasukan dan pengeluaran bulan ini.',
+      description: 'Lihat sisa uang dan catat transaksi harianmu.',
       form: AutofillGroup(
         child: Form(
           key: controller.formKey,
@@ -26,21 +26,25 @@ class LoginView extends GetView<LoginController> {
             children: <Widget>[
               Obx(
                 () => AppTextField(
-                  label: 'Email',
-                  hint: 'nama@contoh.com',
-                  controller: controller.emailController,
-                  keyboardType: TextInputType.emailAddress,
+                  label: 'Nama atau email',
+                  leading: Icons.person_outline_rounded,
+                  hint: 'Nama lengkap atau alamat email',
+                  controller: controller.loginController,
+                  keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.next,
-                  autofillHints: const <String>[AutofillHints.email],
-                  errorText: controller.errors['email'],
-                  validator: FormValidators.email,
-                  onChanged: (_) => controller.errors.clearField('email'),
+                  autofillHints: const <String>[AutofillHints.username],
+                  errorText: controller.errors['login'],
+                  validator: (value) =>
+                      FormValidators.name(value, label: 'Nama atau email'),
+                  onChanged: (_) => controller.errors.clearField('login'),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               Obx(
                 () => AppTextField(
                   label: 'Kata sandi',
+                  leading: Icons.lock_outline_rounded,
+                  hint: 'Masukkan kata sandi',
                   controller: controller.passwordController,
                   obscureText: controller.obscurePassword.value,
                   textInputAction: TextInputAction.done,
@@ -64,12 +68,13 @@ class LoginView extends GetView<LoginController> {
               ),
               Obx(
                 () => Padding(
-                  padding: const EdgeInsets.only(top: 16),
+                  padding: EdgeInsets.only(
+                      top: controller.errors.message.value.isEmpty ? 0 : 16),
                   child:
                       FormErrorBanner(message: controller.errors.message.value),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Obx(
                 () => PrimaryButton(
                   label: 'Masuk',
@@ -83,6 +88,7 @@ class LoginView extends GetView<LoginController> {
         ),
       ),
       footer: Wrap(
+        alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           Text(

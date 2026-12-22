@@ -14,7 +14,6 @@ import 'package:finlog_fe/routes/app_routes.dart';
 import 'package:finlog_fe/shared/layout/responsive.dart';
 import 'package:finlog_fe/shared/widgets/app_form_sheet.dart';
 import 'package:finlog_fe/shared/widgets/confirm_dialog.dart';
-import 'package:finlog_fe/shared/widgets/empty_state.dart';
 import 'package:finlog_fe/shared/widgets/month_selector.dart';
 
 class DashboardView extends GetView<DashboardController> {
@@ -27,49 +26,45 @@ class DashboardView extends GetView<DashboardController> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Text('FinLog'),
-            Obx(
-              () => Text(
-                auth.user.value == null
-                    ? 'Buku kas bulanan'
-                    : 'Halo, ${auth.user.value!.name}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.inkMuted,
-                    ),
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'Buka rencana',
-            onPressed: () => Get.toNamed(AppRoutes.plan),
-            icon: const Icon(Icons.tune_rounded),
+        toolbarHeight: 68,
+        title: Obx(() {
+          final name = auth.user.value?.name.trim() ?? '';
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('FinLog',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontFamily: 'Newsreader',
+                        color: AppColors.primaryStrong,
+                        letterSpacing: -.8)),
+                Text(name.isEmpty ? 'Buku kas bulanan' : 'Halo, $name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall),
+              ]);
+        }),
+        actions: [
+          TextButton.icon(
+              onPressed: _openPlan,
+              icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
+              label: const Text('Rencana')),
+          PopupMenuButton<String>(
+            tooltip: 'Menu akun',
+            onSelected: (action) {
+              if (action == 'refresh') controller.load(showSpinner: false);
+              if (action == 'logout') _confirmLogout(context, auth);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                  value: 'refresh', child: Text('Muat ulang catatan')),
+              PopupMenuItem(value: 'logout', child: Text('Keluar dari akun')),
+            ],
           ),
-          Obx(
-            () => IconButton(
-              tooltip: 'Muat ulang catatan',
-              onPressed: controller.isLoading.value
-                  ? null
-                  : () => controller.load(showSpinner: false),
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Keluar dari akun',
-            onPressed: () => _confirmLogout(context, auth),
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
-      body: Obx(() {
-        if (controller.isLoading.value &&
-            controller.budget.value == null &&
-            controller.errorMessage.value.isEmpty) {
+      body: GetBuilder<DashboardController>(builder: (controller) {
+        if (controller.isLoading.value) {
           return _LoadingState(monthLabel: controller.monthLabel);
         }
 
@@ -92,21 +87,23 @@ class DashboardView extends GetView<DashboardController> {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.symmetric(
-                  vertical: 20,
+                  vertical: 8,
                   horizontal: Responsive.pagePadding(width),
                 ),
                 children: <Widget>[
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: Responsive.contentMaxWidth,
+                      constraints: BoxConstraints(
+                        maxWidth: controller.hasBudget && wide
+                            ? Responsive.contentMaxWidth
+                            : 680,
                       ),
                       child: _DashboardContent(
                         controller: controller,
                         wide: wide,
                         onAddTransaction: () => _openTransactionForm(context),
                         onEditBudget: () => _openBudgetForm(context),
-                        onOpenPlan: () => Get.toNamed(AppRoutes.plan),
+                        onOpenPlan: _openPlan,
                       ),
                     ),
                   ),
@@ -117,6 +114,15 @@ class DashboardView extends GetView<DashboardController> {
         );
       }),
     );
+  }
+
+  Future<void> _openPlan() async {
+    final dashboard = controller;
+    final month = dashboard.month;
+    await Get.toNamed(AppRoutes.plan);
+    if (!dashboard.isClosed) {
+      await dashboard.refreshAfterPlan(month);
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context, AuthStore auth) async {
@@ -200,27 +206,16 @@ class _DashboardContent extends StatelessWidget {
     final Widget mainColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (!controller.hasBudget) ...<Widget>[
-          EmptyState(
-            icon: Icons.edit_calendar_outlined,
-            title: 'Belum ada rencana ${controller.monthLabel}',
-            message:
-                'Tentukan pemasukan bulan ini supaya sisa uang dan batas tiap '
-                'pos bisa dihitung.',
-            actionLabel: 'Buat rencana',
-            onAction: onEditBudget,
-          ),
-          const SizedBox(height: 26),
-        ],
         BalanceSection(
           controller: controller,
           onAddTransaction: onAddTransaction,
           onEditBudget: onEditBudget,
-          onOpenPlan: onOpenPlan,
         ),
-        const SizedBox(height: 30),
-        AllocationsSection(controller: controller, onOpenPlan: onOpenPlan),
-        const SizedBox(height: 30),
+        if (controller.hasBudget) ...[
+          const SizedBox(height: 18),
+          AllocationsSection(controller: controller, onOpenPlan: onOpenPlan),
+        ],
+        const SizedBox(height: 18),
         TransactionsSection(
           controller: controller,
           onAdd: onAddTransaction,
@@ -231,32 +226,18 @@ class _DashboardContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            MonthSelector(
-              month: controller.month,
-              onPrevious: controller.isLoading.value
-                  ? () {}
-                  : () => controller.previousMonth(),
-              onNext: controller.isLoading.value
-                  ? () {}
-                  : () => controller.nextMonth(),
-            ),
-            const Spacer(),
-            if (wide)
-              TextButton.icon(
-                onPressed: onOpenPlan,
-                icon: const Icon(Icons.tune_rounded, size: 18),
-                label: const Text('Kelola rencana'),
-              ),
-          ],
+        MonthSelector(
+          month: controller.month,
+          onPrevious:
+              controller.isLoading.value ? null : controller.previousMonth,
+          onNext: controller.isLoading.value ? null : controller.nextMonth,
         ),
         if (controller.errorMessage.value.isNotEmpty) ...<Widget>[
           const SizedBox(height: 14),
           _ErrorBanner(message: controller.errorMessage.value),
         ],
-        const SizedBox(height: 22),
-        if (wide)
+        const SizedBox(height: 12),
+        if (wide && controller.hasBudget)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -270,8 +251,11 @@ class _DashboardContent extends StatelessWidget {
           )
         else ...<Widget>[
           mainColumn,
-          const SizedBox(height: 26),
-          LedgerSummary(controller: controller),
+          if (controller.hasBudget) ...[
+            const SizedBox(height: 24),
+            LedgerSummary(controller: controller),
+          ],
+          const SizedBox(height: 20),
         ],
       ],
     );
@@ -364,7 +348,7 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.dangerWash,
-        border: Border.all(color: AppColors.danger.withOpacity(0.4)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

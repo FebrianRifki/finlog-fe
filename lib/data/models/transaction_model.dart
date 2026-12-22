@@ -11,6 +11,30 @@ TransactionType transactionTypeFromApi(String? value) {
   return value == 'income' ? TransactionType.income : TransactionType.expense;
 }
 
+class TransactionItem {
+  const TransactionItem(
+      {required this.name, required this.quantity, required this.unitPrice});
+
+  final String name;
+  final int quantity;
+  final int unitPrice;
+
+  int get subtotal => quantity * unitPrice;
+
+  factory TransactionItem.fromJson(Map<String, dynamic> json) =>
+      TransactionItem(
+        name: parseString(json['name']),
+        quantity: parseInt(json['quantity']),
+        unitPrice: parseInt(json['unit_price']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'quantity': quantity,
+        'unit_price': unitPrice,
+      };
+}
+
 class TransactionModel {
   const TransactionModel({
     required this.id,
@@ -20,12 +44,16 @@ class TransactionModel {
     required this.amount,
     required this.transactionDate,
     this.budgetAllocationId,
+    this.description,
+    this.items = const [],
     this.createdAt,
     this.updatedAt,
     this.deletedAt,
     this.budgetAllocation,
   });
 
+  final String? description;
+  final List<TransactionItem> items;
   final int id;
   final int userId;
   final int? budgetAllocationId;
@@ -50,6 +78,11 @@ class TransactionModel {
   factory TransactionModel.fromJson(Map<String, dynamic> json) {
     final allocationJson = parseMap(json['budget_allocation']);
     return TransactionModel(
+      description: json['description']?.toString(),
+      items: parseList(json['items'])
+          .whereType<Map<String, dynamic>>()
+          .map(TransactionItem.fromJson)
+          .toList(),
       id: parseInt(json['id']),
       userId: parseInt(json['user_id']),
       budgetAllocationId: parseNullableInt(json['budget_allocation_id']),
@@ -69,6 +102,8 @@ class TransactionModel {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
+      'description': description,
+      'items': items.map((item) => item.toJson()).toList(),
       'user_id': userId,
       'budget_allocation_id': budgetAllocationId,
       'name': name,

@@ -188,7 +188,7 @@ class _AllocationItemFormSheetState extends State<AllocationItemFormSheet> {
         children: <Widget>[
           Obx(
             () => DropdownButtonFormField<int>(
-              value: _categoryId,
+              initialValue: _categoryId,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Kategori',
@@ -348,7 +348,7 @@ class _AllocationFormSheetState extends State<AllocationFormSheet> {
           else
             Obx(
               () => DropdownButtonFormField<int>(
-                value: _itemId,
+                initialValue: _itemId,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'Pos anggaran',

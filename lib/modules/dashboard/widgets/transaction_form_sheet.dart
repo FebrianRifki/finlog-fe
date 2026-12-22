@@ -18,11 +18,13 @@ import 'package:finlog_fe/shared/widgets/thousands_input_formatter.dart';
 class TransactionFormSheet extends StatefulWidget {
   const TransactionFormSheet({
     super.key,
+    this.initial,
     required this.month,
     required this.allocations,
     required this.onSubmit,
   });
 
+  final TransactionModel? initial;
   final DateTime month;
   final List<BudgetAllocationModel> allocations;
   final Future<void> Function(CreateTransactionPayload payload) onSubmit;
@@ -43,10 +45,48 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   TransactionType _type = TransactionType.expense;
   int _allocationId = 0;
 
+  final _description = TextEditingController();
+  final _items = <_ItemFields>[];
+  String _manualAmount = '';
+
+  bool get _itemized => _type == TransactionType.expense && _items.isNotEmpty;
+
+  void _updateAmount() {
+    _amountController.text = _itemized
+        ? Formatters.amountInput(
+            _items.fold<int>(0, (sum, row) => sum + row.item.subtotal))
+        : _manualAmount;
+    _errors.clearField('amount');
+  }
+
+  void _addItem() {
+    if (_items.isEmpty) _manualAmount = _amountController.text;
+    setState(() => _items.add(_ItemFields()));
+    _updateAmount();
+  }
+
+  void _removeItem(_ItemFields row) {
+    setState(() => _items.remove(row));
+    row.dispose();
+    _updateAmount();
+  }
+
+  String get _isoDate => Formatters.isoDate(_date);
+
   @override
   void initState() {
     super.initState();
     _date = Formatters.defaultTransactionDate(widget.month);
+    final initial = widget.initial;
+    if (initial != null) {
+      _date = initial.date;
+      _type = initial.type;
+      _nameController.text = initial.name;
+      _description.text = initial.description ?? '';
+      _manualAmount = Formatters.amountInput(initial.amount);
+      _amountController.text = _manualAmount;
+      _items.addAll(initial.items.map((item) => _ItemFields(item)));
+    }
     _dateController = TextEditingController(
       text: Formatters.shortDate(_date),
     );
@@ -54,6 +94,10 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
 
   @override
   void dispose() {
+    _description.dispose();
+    for (final row in _items) {
+      row.dispose();
+    }
     _nameController.dispose();
     _amountController.dispose();
     _dateController.dispose();
@@ -95,10 +139,13 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     }
 
     final CreateTransactionPayload payload = CreateTransactionPayload(
+      description:
+          _description.text.trim().isEmpty ? null : _description.text.trim(),
+      items: _itemized ? _items.map((row) => row.item).toList() : null,
       name: _nameController.text.trim(),
       type: _type,
       amount: amount,
-      transactionDate: Formatters.isoDate(_date),
+      transactionDate: _isoDate,
       budgetAllocationId: _type == TransactionType.expense && _allocationId > 0
           ? _allocationId
           : null,
@@ -112,6 +159,12 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
       }
     } on ApiException catch (error) {
       _errors.apply(error);
+      for (final entry in _errors.fields.entries) {
+        if (entry.key == 'items' || entry.key.startsWith('items.')) {
+          _errors.message.value = entry.value;
+          break;
+        }
+      }
     } catch (_) {
       _errors.applyMessage('Transaksi gagal disimpan. Coba lagi.');
     } finally {
@@ -128,18 +181,25 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _TypeChoice(
-            type: _type,
-            onChanged: (value) {
-              setState(() {
-                _type = value;
-                if (value == TransactionType.income) {
-                  _allocationId = 0;
-                }
-              });
-              _errors.clearField('type');
-            },
-          ),
+          if (widget.initial == null)
+            _TypeChoice(
+              type: _type,
+              onChanged: (value) {
+                setState(() {
+                  if (_type != value && _items.isNotEmpty) {
+                    if (!_itemized) _manualAmount = _amountController.text;
+                    _type = value;
+                    _updateAmount();
+                  } else {
+                    _type = value;
+                  }
+                  if (value == TransactionType.income) {
+                    _allocationId = 0;
+                  }
+                });
+                _errors.clearField('type');
+              },
+            ),
           Obx(() {
             final String? error = _errors['type'];
             if (error == null) return const SizedBox.shrink();
@@ -173,6 +233,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
               label: 'Jumlah',
               hint: 'Contoh: 150.000',
               controller: _amountController,
+              readOnly: _itemized,
               prefixText: 'Rp ',
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.next,
@@ -188,23 +249,24 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             ),
           ),
           const SizedBox(height: 14),
-          Obx(
-            () => AppTextField(
-              label: 'Tanggal',
-              controller: _dateController,
-              readOnly: true,
-              onTap: _pickDate,
-              errorText: _errors['transaction_date'],
-              suffixIcon: IconButton(
-                onPressed: _pickDate,
-                tooltip: 'Pilih tanggal',
-                icon: const Icon(Icons.calendar_today_outlined, size: 20),
+          if (widget.initial == null)
+            Obx(
+              () => AppTextField(
+                label: 'Tanggal',
+                controller: _dateController,
+                readOnly: true,
+                onTap: _pickDate,
+                errorText: _errors['transaction_date'],
+                suffixIcon: IconButton(
+                  onPressed: _pickDate,
+                  tooltip: 'Pilih tanggal',
+                  icon: const Icon(Icons.calendar_today_outlined, size: 20),
+                ),
+                validator: (_) => FormValidators.date(_isoDate),
               ),
-              validator: (value) =>
-                  FormValidators.date(value, label: 'Tanggal'),
             ),
-          ),
-          if (_type == TransactionType.expense) ...<Widget>[
+          if (widget.initial == null &&
+              _type == TransactionType.expense) ...<Widget>[
             const SizedBox(height: 14),
             if (widget.allocations.isEmpty)
               Text(
@@ -215,7 +277,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             else
               Obx(
                 () => DropdownButtonFormField<int>(
-                  value: _allocationId,
+                  initialValue: _allocationId,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Pos alokasi (opsional)',
@@ -246,6 +308,78 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                     _errors.clearField('budget_allocation_id');
                   },
                 ),
+              ),
+          ],
+          const SizedBox(height: 14),
+          Obx(() => AppTextField(
+                label: 'Deskripsi (opsional)',
+                controller: _description,
+                maxLines: 2,
+                errorText: _errors['description'],
+                onChanged: (_) => _errors.clearField('description'),
+                validator: (value) => FormValidators.maxLength(value,
+                    max: 5000, label: 'Deskripsi'),
+              )),
+          if (_type == TransactionType.expense) ...[
+            for (final row in _items)
+              Column(key: ObjectKey(row), children: [
+                const Divider(height: 28),
+                AppTextField(
+                  label: 'Nama barang',
+                  controller: row.name,
+                  validator: (value) =>
+                      FormValidators.name(value, label: 'Nama barang'),
+                  suffixIcon: IconButton(
+                    tooltip: 'Hapus rincian',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => _removeItem(row),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                      child: AppTextField(
+                    label: 'Qty',
+                    controller: row.quantity,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    validator: (_) =>
+                        row.item.quantity < 1 || row.item.quantity > 4294967295
+                            ? 'Qty tidak valid'
+                            : null,
+                    onChanged: (_) => _updateAmount(),
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      flex: 2,
+                      child: AppTextField(
+                        label: 'Harga satuan',
+                        controller: row.price,
+                        prefixText: 'Rp ',
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsInputFormatter()],
+                        validator: (value) =>
+                            FormValidators.amount(value, label: 'Harga'),
+                        onChanged: (_) => _updateAmount(),
+                      )),
+                ]),
+                Align(
+                    alignment: Alignment.centerRight,
+                    child: ListenableBuilder(
+                      listenable: Listenable.merge([row.quantity, row.price]),
+                      builder: (_, __) => Text(
+                          'Subtotal ${Formatters.currency(row.item.subtotal)}'),
+                    )),
+              ]),
+            TextButton.icon(
+                onPressed: _addItem,
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah rincian (opsional)')),
+            if (_itemized)
+              ValueListenableBuilder(
+                valueListenable: _amountController,
+                builder: (_, value, __) => Text('Total Rp ${value.text}',
+                    textAlign: TextAlign.end, style: textTheme.titleMedium),
               ),
           ],
           Obx(
@@ -333,5 +467,30 @@ class _TypeButton extends StatelessWidget {
       onPressed: onPressed,
       child: Text(label),
     );
+  }
+}
+
+class _ItemFields {
+  _ItemFields([TransactionItem? item])
+      : name = TextEditingController(text: item?.name),
+        quantity =
+            TextEditingController(text: (item?.quantity ?? 1).toString()),
+        price = TextEditingController(
+            text: Formatters.amountInput(item?.unitPrice));
+
+  final TextEditingController name;
+  final TextEditingController quantity;
+  final TextEditingController price;
+
+  TransactionItem get item => TransactionItem(
+        name: name.text.trim(),
+        quantity: int.tryParse(quantity.text) ?? 0,
+        unitPrice: Formatters.parseAmount(price.text) ?? 0,
+      );
+
+  void dispose() {
+    name.dispose();
+    quantity.dispose();
+    price.dispose();
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:finlog_fe/core/theme/app_theme.dart';
+import 'package:finlog_fe/shared/widgets/lake_scene.dart';
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -9,172 +11,103 @@ class AuthScaffold extends StatelessWidget {
     required this.description,
     required this.form,
     required this.footer,
+    this.compact = false,
   });
 
   final String title;
   final String description;
   final Widget form;
   final Widget footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 900;
-
-            if (wide) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const Expanded(flex: 5, child: _BrandPanel()),
-                  Expanded(
-                    flex: 4,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 48,
-                        vertical: 40,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: _FormContent(
-                            title: title,
-                            description: description,
-                            form: form,
-                            footer: footer,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            return SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const _BrandPanel(compact: true),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-                    child: _FormContent(
-                      title: title,
-                      description: description,
-                      form: form,
-                      footer: footer,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _FormContent extends StatelessWidget {
-  const _FormContent({
-    required this.title,
-    required this.description,
-    required this.form,
-    required this.footer,
-  });
-
-  final String title;
-  final String description;
-  final Widget form;
-  final Widget footer;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(title, style: textTheme.headlineLarge),
-        const SizedBox(height: 8),
-        Text(
-          description,
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
-        ),
-        const SizedBox(height: 28),
-        form,
-        const SizedBox(height: 20),
-        footer,
-      ],
-    );
-  }
-}
-
-class _BrandPanel extends StatelessWidget {
-  const _BrandPanel({this.compact = false});
-
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      color: AppColors.primaryStrong,
-      padding: EdgeInsets.fromLTRB(
-        compact ? 20 : 48,
-        compact ? 28 : 48,
-        compact ? 20 : 48,
-        compact ? 28 : 48,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment:
-            compact ? MainAxisAlignment.start : MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Text(
-            'FinLog',
-            style: textTheme.headlineMedium?.copyWith(
-              color: AppColors.onPrimary,
-              fontSize: compact ? 30 : 38,
-            ),
-          ),
-          if (!compact) const Spacer(),
-          Text(
-            'Buku kas bulanan yang bisa dibaca sekilas.',
-            style: textTheme.headlineLarge?.copyWith(
-              color: AppColors.onPrimary,
-              fontSize: compact ? 28 : 44,
-              height: 1.08,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Catat pemasukan, bagi ke pos, lalu lihat sisa uang yang benar-benar bebas.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: AppColors.onPrimary.withOpacity(0.82),
-              height: 1.6,
-            ),
-          ),
-          if (!compact) ...<Widget>[
-            Container(
-              width: 72,
-              height: 1,
-              color: AppColors.onPrimary.withOpacity(0.35),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Satu halaman untuk pemasukan, alokasi, dan pengeluaran.',
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.onPrimary.withOpacity(0.72),
-              ),
-            ),
+    final text = Theme.of(context).textTheme;
+    final content = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 416),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title,
+                style: text.headlineLarge?.copyWith(
+                  fontSize: 28,
+                  letterSpacing: -.9,
+                )),
+            const SizedBox(height: 8),
+            Text(description,
+                style: text.bodyMedium?.copyWith(color: AppColors.inkMuted)),
+            const SizedBox(height: 26),
+            form,
+            const SizedBox(height: 16),
+            Center(child: footer),
           ],
-        ],
+        ),
+      ),
+    );
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.paperRaised,
+        body: LayoutBuilder(builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 900;
+          final scene = Stack(
+            fit: StackFit.expand,
+            children: [
+              const LakeScene(),
+              Positioned(
+                top: top + (wide ? 42 : 18),
+                left: wide ? 44 : 24,
+                child: Text('FinLog',
+                    style: text.headlineLarge?.copyWith(
+                      color: AppColors.primaryStrong,
+                      fontFamily: 'Newsreader',
+                      fontSize: wide ? 52 : 36,
+                      letterSpacing: -1.6,
+                    )),
+              ),
+            ],
+          );
+          if (wide) {
+            return Row(children: [
+              Expanded(flex: 5, child: scene),
+              Expanded(
+                  flex: 5,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(42, top + 32, 42, bottom + 32),
+                    child: content,
+                  )),
+            ]);
+          }
+
+          final height = MediaQuery.sizeOf(context).height;
+          final heroHeight =
+              (height * (compact ? .24 : .34)).clamp(180.0, 340.0);
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Stack(
+              children: [
+                SizedBox(
+                    height: heroHeight + 26,
+                    width: double.infinity,
+                    child: scene),
+                Container(
+                  margin: EdgeInsets.only(top: heroHeight),
+                  decoration: const BoxDecoration(
+                    color: AppColors.paperRaised,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(28)),
+                  ),
+                  padding: EdgeInsets.fromLTRB(24, 30, 24, bottom + 20),
+                  child: content,
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

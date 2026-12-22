@@ -9,6 +9,7 @@ import 'package:finlog_fe/core/auth/auth_store.dart';
 import 'package:finlog_fe/core/network/dio_client.dart';
 import 'package:finlog_fe/core/storage/token_storage.dart';
 import 'package:finlog_fe/core/theme/app_theme.dart';
+import 'package:finlog_fe/modules/startup/splash_screen.dart';
 import 'package:finlog_fe/routes/app_pages.dart';
 import 'package:finlog_fe/routes/app_routes.dart';
 
@@ -28,14 +29,53 @@ Future<void> main() async {
 
   final AuthStore auth = Get.find<AuthStore>();
   DioClient.instance.onUnauthorized = auth.handleUnauthorized;
-  await auth.restoreSession();
+  runApp(FinLogStartup(auth: auth));
+}
 
-  runApp(
-    FinLogApp(
-      initialRoute:
-          auth.isAuthenticated.value ? AppRoutes.dashboard : AppRoutes.login,
-    ),
-  );
+class FinLogStartup extends StatefulWidget {
+  const FinLogStartup({super.key, required this.auth});
+
+  final AuthStore auth;
+
+  @override
+  State<FinLogStartup> createState() => _FinLogStartupState();
+}
+
+class _FinLogStartupState extends State<FinLogStartup> {
+  late final Future<String> _initialRoute = _restoreSession();
+
+  Future<String> _restoreSession() async {
+    // Keep the native mark visible until Flutter can paint the same image.
+    final binding = WidgetsBinding.instance;
+    binding.deferFirstFrame();
+    precacheImage(SplashScreen.logo, context)
+        .whenComplete(binding.allowFirstFrame);
+
+    // Let the wordmark appear while the session request is in flight.
+    try {
+      await Future.wait<void>([
+        widget.auth.restoreSession(),
+        Future<void>.delayed(const Duration(milliseconds: 800)),
+      ]);
+    } catch (error, stack) {
+      FlutterError.reportError(
+          FlutterErrorDetails(exception: error, stack: stack));
+    }
+    return widget.auth.isAuthenticated.value
+        ? AppRoutes.dashboard
+        : AppRoutes.login;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _initialRoute,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SplashScreen();
+        return FinLogApp(initialRoute: snapshot.requireData);
+      },
+    );
+  }
 }
 
 class FinLogApp extends StatelessWidget {

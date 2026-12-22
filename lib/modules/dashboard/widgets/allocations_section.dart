@@ -26,13 +26,21 @@ class AllocationsSection extends StatelessWidget {
       children: <Widget>[
         SectionHeader(
           title: 'Alokasi',
-          subtitle: 'Pengeluaran terhadap target tiap pos.',
-          trailing: TextButton(
-            onPressed: onOpenPlan,
-            child: const Text('Kelola'),
-          ),
+          subtitle: controller.allocations.isEmpty
+              ? null
+              : controller.unallocated < 0
+                  ? 'Melebihi anggaran ${Formatters.currency(-controller.unallocated)}'
+                  : controller.unallocated > 0
+                      ? '${Formatters.currency(controller.unallocated)} belum dibagi'
+                      : 'Seluruh anggaran sudah dibagi',
+          trailing: controller.allocations.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: onOpenPlan,
+                  child: const Text('Kelola'),
+                ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (controller.allocations.isEmpty)
           EmptyState(
             icon: Icons.account_balance_wallet_outlined,
@@ -43,20 +51,25 @@ class AllocationsSection extends StatelessWidget {
             onAction: onOpenPlan,
           )
         else
-          Column(
-            children: <Widget>[
-              for (var index = 0;
-                  index < controller.allocations.length;
-                  index++) ...<Widget>[
-                _AllocationRow(
-                  controller: controller,
-                  allocation: controller.allocations[index],
-                ),
-                if (index != controller.allocations.length - 1)
-                  const Divider(height: 1),
-              ],
-            ],
-          ),
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                  color: AppColors.paperRaised,
+                  borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                children: <Widget>[
+                  for (var index = 0;
+                      index < controller.allocations.length;
+                      index++) ...<Widget>[
+                    _AllocationRow(
+                      controller: controller,
+                      allocation: controller.allocations[index],
+                    ),
+                    if (index != controller.allocations.length - 1)
+                      const Divider(height: 1),
+                  ],
+                ],
+              )),
       ],
     );
   }
@@ -115,12 +128,13 @@ class _AllocationRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
-                    AmountText(spent, style: textTheme.titleSmall),
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AmountText(spent, style: textTheme.titleSmall)),
                     const SizedBox(height: 2),
                     Text(
                       'dari ${Formatters.currency(allocation.targetAmount)}',
@@ -136,7 +150,7 @@ class _AllocationRow extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           LedgerProgress(
-            ratio: ratio,
+            ratio: hasTarget ? ratio : 0,
             semanticLabel: hasTarget
                 ? 'Terpakai ${Formatters.currency(spent)} dari target ${Formatters.currency(allocation.targetAmount)}'
                 : 'Target belum diisi',

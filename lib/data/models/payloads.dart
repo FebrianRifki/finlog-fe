@@ -130,6 +130,8 @@ class CreateTransactionPayload {
     required this.type,
     required this.amount,
     required this.transactionDate,
+    this.description,
+    this.items,
     this.budgetAllocationId,
   });
 
@@ -137,6 +139,8 @@ class CreateTransactionPayload {
   final TransactionType type;
   final int amount;
   final String transactionDate;
+  final String? description;
+  final List<TransactionItem>? items;
   final int? budgetAllocationId;
 
   Map<String, dynamic> toJson() {
@@ -145,6 +149,8 @@ class CreateTransactionPayload {
       'type': type.apiValue,
       'amount': amount,
       'transaction_date': transactionDate,
+      if (description != null) 'description': description,
+      if (items != null) 'items': items!.map((item) => item.toJson()).toList(),
       if (budgetAllocationId != null)
         'budget_allocation_id': budgetAllocationId,
     };
@@ -157,6 +163,8 @@ class UpdateTransactionPayload {
     this.type,
     this.amount,
     this.transactionDate,
+    this.description,
+    this.items,
     this.budgetAllocationId,
   });
 
@@ -164,6 +172,8 @@ class UpdateTransactionPayload {
   final TransactionType? type;
   final int? amount;
   final String? transactionDate;
+  final String? description;
+  final List<TransactionItem>? items;
   final int? budgetAllocationId;
 
   Map<String, dynamic> toJson() {
@@ -172,6 +182,8 @@ class UpdateTransactionPayload {
       if (type != null) 'type': type!.apiValue,
       if (amount != null) 'amount': amount,
       if (transactionDate != null) 'transaction_date': transactionDate,
+      if (description != null) 'description': description,
+      if (items != null) 'items': items!.map((item) => item.toJson()).toList(),
       if (budgetAllocationId != null)
         'budget_allocation_id': budgetAllocationId,
     };
