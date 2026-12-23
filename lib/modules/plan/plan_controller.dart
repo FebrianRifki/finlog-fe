@@ -58,6 +58,12 @@ class PlanController extends GetxController {
 
   int get unallocated => income - totalAllocated;
 
+  int get additionalIncome => transactions
+      .where((transaction) => transaction.isIncome)
+      .fold<int>(0, (sum, transaction) => sum + transaction.amount);
+
+  int get remaining => income + additionalIncome - totalExpense;
+
   int get totalExpense {
     return transactions
         .where((transaction) => transaction.isExpense)

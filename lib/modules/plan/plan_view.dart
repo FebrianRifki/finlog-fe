@@ -372,8 +372,20 @@ class _BudgetSection extends StatelessWidget {
             value: remaining.abs(),
             color: remaining < 0 ? BudgetCard.peach : BudgetCard.mint,
             emphasize: true),
-        const SizedBox(height: 10),
+        const Divider(height: 26, color: Color(0x40FFFFFF)),
+        if (controller.additionalIncome > 0) ...[
+          _AmountRow(
+              label: 'Pemasukan tambahan', value: controller.additionalIncome),
+          const SizedBox(height: 10),
+        ],
         _AmountRow(label: 'Pengeluaran', value: controller.totalExpense),
+        const SizedBox(height: 10),
+        _AmountRow(
+          label: 'Sisa pemasukan',
+          value: controller.remaining,
+          color: controller.remaining < 0 ? BudgetCard.peach : BudgetCard.mint,
+          emphasize: true,
+        ),
       ]),
     );
   }
@@ -423,7 +435,9 @@ class _AllocationsSection extends StatelessWidget {
           EmptyState(
             icon: Icons.pie_chart_outline,
             title: 'Belum ada alokasi',
-            message: 'Pilih pos yang ingin diberi target, lalu isi nominalnya.',
+            message: controller.totalExpense > 0
+                ? 'Pengeluaran sudah mengurangi sisa pemasukan. Untuk menetapkan batas belanja, beri target pada pos.'
+                : 'Pilih pos yang ingin diberi target, lalu isi nominalnya.',
             actionLabel: canAdd ? 'Tambah alokasi' : null,
             onAction: canAdd ? onAdd : null,
           )

@@ -161,7 +161,25 @@ void main() {
       await tester.tap(find.text('Rencana'));
       await tester.pumpAndSettle();
       expect(find.text('Rp 4.200.000'), findsWidgets);
+      expect(find.text('Rp 5.875.000'), findsOneWidget);
       expect(find.text('Rencana bulanan'), findsOneWidget);
+      plan.budget.value = const MonthlyBudgetModel(
+          id: 1, userId: 1, period: '2026-12-01', incomeAmount: 4000000);
+      plan.allocations.clear();
+      plan.transactions.assignAll(const [
+        TransactionModel(
+            id: 4,
+            userId: 1,
+            name: 'Belanja',
+            type: TransactionType.expense,
+            amount: 471750,
+            transactionDate: '2026-12-19'),
+      ]);
+      plan.update();
+      await tester.pumpAndSettle();
+      expect(find.text('Belum ada alokasi'), findsOneWidget);
+      expect(find.text('Rp 4.000.000'), findsNWidgets(2));
+      expect(find.text('Rp 3.528.250'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Catat transaksi'), findsOneWidget);
