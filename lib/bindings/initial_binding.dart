@@ -1,3 +1,4 @@
+import 'package:finlog_fe/data/repositories/savings_api.dart';
 import 'package:get/get.dart';
 
 import 'package:finlog_fe/core/auth/auth_store.dart';
@@ -18,6 +19,7 @@ class InitialBinding extends Bindings {
     final ApiClient client = ApiClient(DioClient.instance.dio);
 
     Get.put<ApiClient>(client, permanent: true);
+    Get.put<SavingsApi>(SavingsApi(client), permanent: true);
     Get.put<AuthApi>(AuthApi(client), permanent: true);
     Get.put<CategoryApi>(CategoryApi(client), permanent: true);
     Get.put<AllocationItemApi>(AllocationItemApi(client), permanent: true);

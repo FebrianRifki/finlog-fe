@@ -20,7 +20,8 @@ class BalanceSection extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final remaining = controller.remaining;
     final totalIncome = controller.totalIncome;
-    final showBalance = controller.hasBudget || totalIncome > 0;
+    final showBalance =
+        controller.hasBudget || totalIncome > 0 || remaining != 0;
     final ratio = controller.expenseRatio;
     final progressLabel = remaining < 0
         ? 'Melebihi pemasukan ${Formatters.currency(-remaining)}'
@@ -32,8 +33,8 @@ class BalanceSection extends StatelessWidget {
       children: [
         BudgetCard(
           label: showBalance
-              ? 'Sisa pemasukan'
-              : 'Rencana ${controller.monthLabel}',
+              ? 'Saldo tersedia'
+              : 'Anggaran ${controller.monthLabel}',
           value: showBalance ? remaining : null,
           onEdit: onEditBudget,
           content: Column(
@@ -50,6 +51,18 @@ class BalanceSection extends StatelessWidget {
                     child: _Fact(
                         label: 'Pengeluaran', value: controller.totalExpense)),
               ]),
+              if (controller.summary case final s?) ...[
+                const SizedBox(height: 12),
+                for (final line in [
+                  ('Saldo awal', s.opening),
+                  ('Setoran', s.deposits),
+                  ('Penarikan', s.withdrawals)
+                ])
+                  if (line.$2 != 0)
+                    Text('${line.$1}  ${Formatters.currency(line.$2)}',
+                        style:
+                            text.bodySmall?.copyWith(color: BudgetCard.muted)),
+              ],
               const SizedBox(height: 18),
               if (totalIncome > 0)
                 LinearProgressIndicator(

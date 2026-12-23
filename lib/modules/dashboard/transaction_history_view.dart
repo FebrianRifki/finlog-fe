@@ -1,3 +1,6 @@
+import 'package:get/get.dart';
+import 'package:finlog_fe/data/models/savings.dart';
+import 'package:finlog_fe/data/repositories/savings_api.dart';
 import 'package:flutter/material.dart';
 
 import 'package:finlog_fe/core/network/api_exceptions.dart';
@@ -19,6 +22,8 @@ class TransactionHistoryView extends StatefulWidget {
 
 class _TransactionHistoryViewState extends State<TransactionHistoryView> {
   List<TransactionModel> _history = [];
+  List<SavingMovement> _movements = [];
+  String search = '', type = '', category = '', item = '';
   DateTime? _month;
   bool _loading = true;
   bool _deleting = false;
@@ -34,6 +39,10 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
     try {
       final rows = await widget.controller.fetchTransactionHistory();
       if (!mounted) return;
+      if (Get.isRegistered<SavingsApi>()) {
+        _movements = await Get.find<SavingsApi>().history();
+        if (!mounted) return;
+      }
       _history = rows;
       _error = null;
     } on ApiException catch (error) {
@@ -101,7 +110,7 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
         onAction: _reload,
       );
     }
-    if (_history.isEmpty) {
+    if (_history.isEmpty && _movements.isEmpty) {
       return const EmptyState(
         title: 'Belum ada transaksi',
         message: 'Transaksi yang kamu catat akan muncul di sini.',
@@ -109,19 +118,74 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
       );
     }
 
+    final entries = [
+      for (final t in _history) _Entry(t, null),
+      for (final m in _movements) _Entry(null, m)
+    ]..sort((a, b) => b.date.compareTo(a.date) != 0
+        ? b.date.compareTo(a.date)
+        : b.id.compareTo(a.id));
     final months = {
-      for (final row in _history) Formatters.firstDayOfMonth(row.date),
+      for (final row in entries) Formatters.firstDayOfMonth(row.date)
     };
     final selected = months.contains(_month) ? _month : null;
-    final rows = selected == null
-        ? _history
-        : _history
-            .where((row) => Formatters.isSameMonth(row.date, selected))
-            .toList();
+    final categories = {
+      for (final e in entries)
+        if (e.category.isNotEmpty) e.category
+    };
+    final items = {
+      for (final e in entries)
+        if (e.item.isNotEmpty) e.item
+    };
+    final rows = entries
+        .where((e) =>
+            (selected == null || Formatters.isSameMonth(e.date, selected)) &&
+            (type.isEmpty || e.type == type) &&
+            (!categories.contains(category) || e.category == category) &&
+            (!items.contains(item) || e.item == item) &&
+            e.keywords.toLowerCase().contains(search.trim().toLowerCase()))
+        .toList();
     final text = Theme.of(context).textTheme;
 
     return Column(
       children: [
+        Row(children: [
+          Expanded(
+              child: TextField(
+                  decoration: const InputDecoration(
+                      hintText: 'Cari transaksi',
+                      prefixIcon: Icon(Icons.search)),
+                  onChanged: (v) => setState(() => search = v))),
+          PopupMenuButton<(String, String)>(
+              tooltip: 'Filter transaksi',
+              icon: Icon(Icons.tune,
+                  color: type.isEmpty && category.isEmpty && item.isEmpty
+                      ? null
+                      : AppColors.primary),
+              onSelected: (choice) => setState(() {
+                    type = choice.$1 == 'type' ? choice.$2 : '';
+                    category = choice.$1 == 'category' ? choice.$2 : '';
+                    item = choice.$1 == 'item' ? choice.$2 : '';
+                  }),
+              itemBuilder: (_) => [
+                    const PopupMenuItem(
+                        value: ('', ''), child: Text('Semua jenis')),
+                    for (final t in ['Pemasukan', 'Pengeluaran', 'Tabungan'])
+                      PopupMenuItem(value: ('type', t), child: Text(t)),
+                    for (final c in categories)
+                      PopupMenuItem(
+                          value: ('category', c), child: Text('Kategori • $c')),
+                    for (final i in items)
+                      PopupMenuItem(
+                          value: ('item', i), child: Text('Pos • $i')),
+                  ])
+        ]),
+        if (type.isNotEmpty || category.isNotEmpty || item.isNotEmpty)
+          InputChip(
+              label: Text('$type$category$item'),
+              onDeleted: () => setState(() {
+                    type = category = item = '';
+                  })),
+        if (rows.isEmpty) const Text('Tidak ada transaksi yang cocok.'),
         Row(
           children: [
             Expanded(
@@ -178,15 +242,23 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
                     ),
                     child: Column(
                       children: [
-                        TransactionRow(
-                          key: ValueKey(row.id),
-                          transaction: row,
-                          onUpdate: (id, values) async {
-                            await widget.controller.updateDetails(id, values);
-                            if (mounted) _reload();
-                          },
-                          onDelete: _delete,
-                        ),
+                        if (row.movement case final m?)
+                          ListTile(
+                              leading: const Icon(Icons.savings_outlined),
+                              title: Text(m.name),
+                              subtitle: Text(
+                                  '${m.label} • ${Formatters.shortDate(m.date)}'),
+                              trailing: Text(Formatters.currency(m.amount)))
+                        else
+                          TransactionRow(
+                            key: ValueKey(row.id),
+                            transaction: row.tx!,
+                            onUpdate: (id, values) async {
+                              await widget.controller.updateDetails(id, values);
+                              if (mounted) _reload();
+                            },
+                            onDelete: _delete,
+                          ),
                         if (!last) const Divider(indent: 16, endIndent: 16),
                       ],
                     ),
@@ -199,4 +271,29 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
       ],
     );
   }
+}
+
+class _Entry {
+  const _Entry(this.tx, this.movement);
+  final TransactionModel? tx;
+  final SavingMovement? movement;
+  int get id => tx?.id ?? movement!.id;
+  DateTime get date => tx?.date ?? movement!.date;
+  String get category => tx?.budgetAllocation?.categoryName ?? '';
+  String get item => tx?.allocationName ?? '';
+  String get type => tx == null
+      ? 'Tabungan'
+      : tx!.isIncome
+          ? 'Pemasukan'
+          : 'Pengeluaran';
+  String get keywords => [
+        tx?.name,
+        tx?.description,
+        movement?.name,
+        movement?.note,
+        movement?.label,
+        category,
+        item,
+        type
+      ].whereType<String>().join(' ');
 }

@@ -1,3 +1,5 @@
+import 'package:finlog_fe/data/models/savings.dart';
+import 'package:finlog_fe/data/repositories/savings_api.dart';
 import 'package:get/get.dart';
 
 import 'package:finlog_fe/core/network/api_exceptions.dart';
@@ -42,6 +44,7 @@ class PlanController extends GetxController {
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
 
+  FinancialSummary? summary;
   int _requestId = 0;
 
   DateTime get month => _period.month;
@@ -62,7 +65,8 @@ class PlanController extends GetxController {
       .where((transaction) => transaction.isIncome)
       .fold<int>(0, (sum, transaction) => sum + transaction.amount);
 
-  int get remaining => income + additionalIncome - totalExpense;
+  int get remaining =>
+      summary?.available ?? income + additionalIncome - totalExpense;
 
   int get totalExpense {
     return transactions
@@ -80,6 +84,7 @@ class PlanController extends GetxController {
     if (budget.value == null) return const <AllocationItemModel>[];
     final Set<int> allocatedItemIds =
         allocations.map((allocation) => allocation.allocationItemId).toSet();
+    allocatedItemIds.addAll(summary?.convertedItems ?? const <int>{});
     return items
         .where((item) => !allocatedItemIds.contains(item.id))
         .toList(growable: false);
@@ -142,6 +147,9 @@ class PlanController extends GetxController {
                   ),
                 );
 
+      final summaryFuture = Get.isRegistered<SavingsApi>()
+          ? Get.find<SavingsApi>().summary(_period.monthKey)
+          : Future<FinancialSummary?>.value();
       final List<dynamic> loaded = await Future.wait<dynamic>(
         <Future<dynamic>>[
           _categories.list(),
@@ -150,6 +158,7 @@ class PlanController extends GetxController {
             filters: TransactionFilterParams(month: _period.monthKey),
           ),
           allocationsFuture,
+          summaryFuture,
         ],
         eagerError: true,
       );
@@ -157,6 +166,7 @@ class PlanController extends GetxController {
 
       categories.assignAll(loaded[0] as List<CategoryModel>);
       items.assignAll(loaded[1] as List<AllocationItemModel>);
+      summary = loaded.last as FinancialSummary?;
       transactions.assignAll(loaded[2] as List<TransactionModel>);
       allocations.assignAll(loaded[3] as List<BudgetAllocationModel>);
     } on ApiException catch (error) {
@@ -165,7 +175,7 @@ class PlanController extends GetxController {
       }
     } catch (_) {
       if (request == _requestId) {
-        errorMessage.value = 'Rencana gagal dimuat. Coba lagi.';
+        errorMessage.value = 'Anggaran gagal dimuat. Coba lagi.';
       }
     } finally {
       if (request == _requestId) {
@@ -245,7 +255,7 @@ class PlanController extends GetxController {
     final MonthlyBudgetModel? current = budget.value;
     if (current == null) {
       throw ApiException(
-        message: 'Buat pemasukan bulan ini sebelum menambah alokasi.',
+        message: 'Buat pemasukan bulan ini sebelum menambah anggaran.',
       );
     }
 
@@ -273,6 +283,7 @@ class PlanController extends GetxController {
   }
 
   void _resetMonth() {
+    summary = null;
     budget.value = null;
     allocations.clear();
     transactions.clear();

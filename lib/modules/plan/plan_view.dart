@@ -1,3 +1,4 @@
+import 'package:finlog_fe/modules/savings/saving_forms.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -28,11 +29,11 @@ class PlanView extends GetView<PlanController> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 8,
-        title: const Text('Rencana bulanan'),
+        title: const Text('Anggaran bulanan'),
         actions: <Widget>[
           Obx(
             () => IconButton(
-              tooltip: 'Muat ulang rencana',
+              tooltip: 'Muat ulang anggaran',
               onPressed: controller.isLoading.value
                   ? null
                   : () => controller.load(showSpinner: false),
@@ -140,7 +141,7 @@ class PlanView extends GetView<PlanController> {
           ? 'Ubah pemasukan ${controller.monthLabel}'
           : 'Buat pemasukan ${controller.monthLabel}',
       description: controller.hasBudget
-          ? 'Perubahan pemasukan langsung memengaruhi sisa alokasi.'
+          ? 'Perubahan pemasukan langsung memengaruhi sisa anggaran.'
           : 'Pemasukan menjadi batas seluruh target pos bulan ini.',
       builder: (_) => BudgetFormSheet(
         monthLabel: controller.monthLabel,
@@ -209,20 +210,20 @@ class PlanView extends GetView<PlanController> {
 
   Future<void> _openCreateAllocation(BuildContext context) async {
     if (!controller.hasBudget) {
-      _notify(context, 'Atur pemasukan bulan ini sebelum menambah alokasi.');
+      _notify(context, 'Atur pemasukan bulan ini sebelum menambah anggaran.');
       return;
     }
 
     final List<AllocationItemModel> available =
         controller.availableItemsForAllocation;
     if (available.isEmpty) {
-      _notify(context, 'Semua pos sudah punya alokasi bulan ini.');
+      _notify(context, 'Semua pos sudah punya anggaran bulan ini.');
       return;
     }
 
     final bool? saved = await showAppForm<bool>(
       context: context,
-      title: 'Tambah alokasi',
+      title: 'Tambah anggaran',
       description:
           'Tentukan target pengeluaran untuk satu pos di ${controller.monthLabel}.',
       builder: (_) => AllocationFormSheet(
@@ -242,13 +243,13 @@ class PlanView extends GetView<PlanController> {
   ) async {
     final AllocationItemModel? item = allocation.allocationItem;
     if (item == null) {
-      _notify(context, 'Data pos untuk alokasi ini tidak tersedia.');
+      _notify(context, 'Data pos untuk anggaran ini tidak tersedia.');
       return;
     }
 
     final bool? saved = await showAppForm<bool>(
       context: context,
-      title: 'Ubah target alokasi',
+      title: 'Ubah batas pengeluaran',
       description: 'Pos: ${allocation.itemName}.',
       builder: (_) => AllocationFormSheet(
         items: <AllocationItemModel>[item],
@@ -261,7 +262,7 @@ class PlanView extends GetView<PlanController> {
     );
 
     if (saved == true && context.mounted) {
-      _notify(context, 'Target alokasi disimpan.');
+      _notify(context, 'Batas pengeluaran disimpan.');
     }
   }
 
@@ -271,7 +272,7 @@ class PlanView extends GetView<PlanController> {
   ) async {
     final bool confirmed = await showConfirmDialog(
       context,
-      title: 'Hapus alokasi?',
+      title: 'Hapus anggaran?',
       message:
           '"${allocation.itemName}" akan dihapus dari rencana ${controller.monthLabel}.',
       confirmLabel: 'Hapus',
@@ -326,7 +327,8 @@ class PlanView extends GetView<PlanController> {
     final bool confirmed = await showConfirmDialog(
       context,
       title: 'Hapus pos?',
-      message: '"${item.name}" akan dihapus dari daftar pos. Alokasi bulan ini '
+      message:
+          '"${item.name}" akan dihapus dari daftar pos. Anggaran bulan ini '
           'untuk pos tersebut juga tidak akan tampil.',
       confirmLabel: 'Hapus',
       destructive: true,
@@ -365,10 +367,11 @@ class _BudgetSection extends StatelessWidget {
       onEdit: onEdit,
       value: controller.hasBudget ? controller.income : null,
       content: Column(children: [
-        _AmountRow(label: 'Dialokasikan', value: controller.totalAllocated),
+        _AmountRow(
+            label: 'Sudah dianggarkan', value: controller.totalAllocated),
         const SizedBox(height: 10),
         _AmountRow(
-            label: remaining < 0 ? 'Kelebihan alokasi' : 'Belum dialokasikan',
+            label: remaining < 0 ? 'Melebihi anggaran' : 'Belum dianggarkan',
             value: remaining.abs(),
             color: remaining < 0 ? BudgetCard.peach : BudgetCard.mint,
             emphasize: true),
@@ -379,9 +382,19 @@ class _BudgetSection extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         _AmountRow(label: 'Pengeluaran', value: controller.totalExpense),
+        if (controller.summary case final s?)
+          for (final line in [
+            ('Saldo awal', s.opening),
+            ('Setoran', s.deposits),
+            ('Penarikan', s.withdrawals)
+          ])
+            if (line.$2 != 0) ...[
+              const SizedBox(height: 10),
+              _AmountRow(label: line.$1, value: line.$2)
+            ],
         const SizedBox(height: 10),
         _AmountRow(
-          label: 'Sisa pemasukan',
+          label: 'Saldo tersedia',
           value: controller.remaining,
           color: controller.remaining < 0 ? BudgetCard.peach : BudgetCard.mint,
           emphasize: true,
@@ -413,7 +426,7 @@ class _AllocationsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SectionHeader(
-          title: 'Alokasi bulan ini',
+          title: 'Anggaran bulan ini',
           subtitle: 'Batas pengeluaran per pos.',
           trailing: !canAdd || controller.allocations.isEmpty
               ? null
@@ -434,11 +447,14 @@ class _AllocationsSection extends StatelessWidget {
         else if (controller.allocations.isEmpty)
           EmptyState(
             icon: Icons.pie_chart_outline,
-            title: 'Belum ada alokasi',
-            message: controller.totalExpense > 0
-                ? 'Pengeluaran sudah mengurangi sisa pemasukan. Untuk menetapkan batas belanja, beri target pada pos.'
-                : 'Pilih pos yang ingin diberi target, lalu isi nominalnya.',
-            actionLabel: canAdd ? 'Tambah alokasi' : null,
+            title: 'Belum ada anggaran',
+            message: !canAdd &&
+                    (controller.summary?.convertedItems.isNotEmpty ?? false)
+                ? 'Anggaran sudah dipindahkan ke Tabungan. Pos tetap bisa digunakan bulan depan.'
+                : controller.totalExpense > 0
+                    ? 'Pengeluaran sudah mengurangi saldo tersedia. Untuk menetapkan batas belanja, beri target pada pos.'
+                    : 'Pilih pos yang ingin diberi target, lalu isi nominalnya.',
+            actionLabel: canAdd ? 'Tambah anggaran' : null,
             onAction: canAdd ? onAdd : null,
           )
         else
@@ -522,8 +538,15 @@ class _AllocationRow extends StatelessWidget {
                       child: AmountText(allocation.targetAmount,
                           style: textTheme.titleSmall))),
               PopupMenuButton<String>(
-                tooltip: 'Aksi alokasi',
+                tooltip: 'Aksi anggaran',
                 onSelected: (value) {
+                  if (value == 'convert') {
+                    savingForm(context, allocation: allocation).then((saved) {
+                      if (saved && !controller.isClosed) {
+                        controller.load(showSpinner: false);
+                      }
+                    });
+                  }
                   if (value == 'edit') onEdit();
                   if (value == 'delete') onDelete();
                 },
@@ -533,8 +556,10 @@ class _AllocationRow extends StatelessWidget {
                     child: Text('Ubah target'),
                   ),
                   PopupMenuItem<String>(
+                      value: 'convert', child: Text('Pindahkan ke Tabungan')),
+                  PopupMenuItem<String>(
                     value: 'delete',
-                    child: Text('Hapus alokasi'),
+                    child: Text('Hapus anggaran'),
                   ),
                 ],
               ),
@@ -722,6 +747,9 @@ class _CategoryCard extends StatelessWidget {
                 index++) ...<Widget>[
               _ItemRow(
                 item: categoryItems[index],
+                converted: controller.summary?.convertedItems
+                        .contains(categoryItems[index].id) ??
+                    false,
                 allocation:
                     controller.allocationForItem(categoryItems[index].id),
                 onEdit: () => onEditItem(categoryItems[index]),
@@ -747,12 +775,14 @@ class _CategoryCard extends StatelessWidget {
 class _ItemRow extends StatelessWidget {
   const _ItemRow({
     required this.item,
+    required this.converted,
     required this.allocation,
     required this.onEdit,
     required this.onDelete,
   });
 
   final AllocationItemModel item;
+  final bool converted;
   final BudgetAllocationModel? allocation;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -773,9 +803,11 @@ class _ItemRow extends StatelessWidget {
                 Text(item.name, style: textTheme.bodyMedium),
                 const SizedBox(height: 2),
                 Text(
-                  allocation == null
-                      ? 'Belum dialokasikan bulan ini'
-                      : 'Target ${Formatters.currency(allocation!.targetAmount)}',
+                  converted
+                      ? 'Dipindahkan ke Tabungan'
+                      : allocation == null
+                          ? 'Belum dianggarkan bulan ini'
+                          : 'Target ${Formatters.currency(allocation!.targetAmount)}',
                   style: textTheme.bodySmall?.copyWith(
                     color: allocation == null
                         ? AppColors.inkMuted
@@ -900,7 +932,7 @@ class _PlanError extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Rencana gagal dimuat',
+              'Anggaran gagal dimuat',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium,
             ),

@@ -408,7 +408,7 @@ class _AllocationFormSheetState extends State<AllocationFormSheet> {
           const SizedBox(height: 20),
           Obx(
             () => PrimaryButton(
-              label: widget.isEditing ? 'Simpan target' : 'Tambah alokasi',
+              label: widget.isEditing ? 'Simpan target' : 'Tambah anggaran',
               loadingLabel: 'Menyimpan',
               isLoading: _isSubmitting.value,
               onPressed: widget.items.isEmpty ? null : _submit,

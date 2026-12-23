@@ -4,7 +4,7 @@ import 'package:finlog_fe/modules/auth/auth_bindings.dart';
 import 'package:finlog_fe/modules/auth/login_view.dart';
 import 'package:finlog_fe/modules/auth/register_view.dart';
 import 'package:finlog_fe/modules/dashboard/dashboard_binding.dart';
-import 'package:finlog_fe/modules/dashboard/dashboard_view.dart';
+import 'package:finlog_fe/modules/home_shell.dart';
 import 'package:finlog_fe/modules/plan/plan_binding.dart';
 import 'package:finlog_fe/modules/plan/plan_view.dart';
 import 'package:finlog_fe/routes/app_routes.dart';
@@ -27,7 +27,7 @@ abstract class AppPages {
     ),
     GetPage<dynamic>(
       name: AppRoutes.dashboard,
-      page: () => const DashboardView(),
+      page: () => const HomeShell(),
       binding: DashboardBinding(),
       middlewares: <GetMiddleware>[AuthMiddleware()],
     ),

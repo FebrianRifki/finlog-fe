@@ -25,7 +25,7 @@ class AllocationsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SectionHeader(
-          title: 'Alokasi',
+          title: 'Anggaran bulan ini',
           subtitle: controller.allocations.isEmpty
               ? null
               : controller.unallocated < 0
@@ -44,10 +44,10 @@ class AllocationsSection extends StatelessWidget {
         if (controller.allocations.isEmpty)
           EmptyState(
             icon: Icons.account_balance_wallet_outlined,
-            title: 'Belum ada alokasi',
+            title: 'Belum ada anggaran',
             message:
                 'Bagi pemasukan ke pos supaya batas pengeluaran tiap kategori jelas.',
-            actionLabel: 'Buka Rencana',
+            actionLabel: 'Buka Anggaran',
             onAction: onOpenPlan,
           )
         else

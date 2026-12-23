@@ -270,7 +270,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             const SizedBox(height: 14),
             if (widget.allocations.isEmpty)
               Text(
-                'Belum ada alokasi bulan ini. Transaksi tetap bisa dicatat '
+                'Belum ada anggaran bulan ini. Transaksi tetap bisa dicatat '
                 'tanpa pos.',
                 style: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
               )
@@ -280,7 +280,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                   initialValue: _allocationId,
                   isExpanded: true,
                   decoration: InputDecoration(
-                    labelText: 'Pos alokasi (opsional)',
+                    labelText: 'Pos pengeluaran (opsional)',
                     errorText: _errors['budget_allocation_id'],
                   ),
                   items: <DropdownMenuItem<int>>[

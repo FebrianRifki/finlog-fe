@@ -1,3 +1,4 @@
+import 'package:finlog_fe/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -17,7 +18,8 @@ import 'package:finlog_fe/shared/widgets/confirm_dialog.dart';
 import 'package:finlog_fe/shared/widgets/month_selector.dart';
 
 class DashboardView extends GetView<DashboardController> {
-  const DashboardView({super.key});
+  const DashboardView({super.key, this.openPlan, this.openSavings});
+  final VoidCallback? openPlan, openSavings;
 
   @override
   Widget build(BuildContext context) {
@@ -44,10 +46,11 @@ class DashboardView extends GetView<DashboardController> {
               ]);
         }),
         actions: [
-          TextButton.icon(
-              onPressed: _openPlan,
-              icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
-              label: const Text('Rencana')),
+          if (openPlan == null)
+            TextButton.icon(
+                onPressed: _openPlan,
+                icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
+                label: const Text('Rencana')),
           PopupMenuButton<String>(
             tooltip: 'Menu akun',
             onSelected: (action) {
@@ -104,6 +107,7 @@ class DashboardView extends GetView<DashboardController> {
                         onAddTransaction: () => _openTransactionForm(context),
                         onEditBudget: () => _openBudgetForm(context),
                         onOpenPlan: _openPlan,
+                        openSavings: openSavings,
                       ),
                     ),
                   ),
@@ -117,6 +121,10 @@ class DashboardView extends GetView<DashboardController> {
   }
 
   Future<void> _openPlan() async {
+    if (openPlan != null) {
+      openPlan!();
+      return;
+    }
     final dashboard = controller;
     final month = dashboard.month;
     await Get.toNamed(AppRoutes.plan);
@@ -145,9 +153,9 @@ class DashboardView extends GetView<DashboardController> {
       context: context,
       title: controller.hasBudget
           ? 'Ubah pemasukan ${controller.monthLabel}'
-          : 'Buat rencana ${controller.monthLabel}',
+          : 'Buat anggaran ${controller.monthLabel}',
       description: controller.hasBudget
-          ? 'Perubahan pemasukan langsung memengaruhi sisa dan alokasi.'
+          ? 'Perubahan pemasukan langsung memengaruhi saldo dan anggaran.'
           : 'Mulai dari pemasukan bulan ini, lalu bagi ke pos.',
       builder: (_) => BudgetFormSheet(
         monthLabel: controller.monthLabel,
@@ -169,7 +177,7 @@ class DashboardView extends GetView<DashboardController> {
       context: context,
       title: 'Catat transaksi',
       description:
-          'Transaksi masuk ke periode ${controller.monthLabel}. Pos alokasi '
+          'Transaksi masuk ke periode ${controller.monthLabel}. Pos pengeluaran '
           'boleh dikosongkan.',
       builder: (_) => TransactionFormSheet(
         month: controller.month,
@@ -193,6 +201,7 @@ class _DashboardContent extends StatelessWidget {
     required this.onAddTransaction,
     required this.onEditBudget,
     required this.onOpenPlan,
+    this.openSavings,
   });
 
   final DashboardController controller;
@@ -200,6 +209,7 @@ class _DashboardContent extends StatelessWidget {
   final VoidCallback onAddTransaction;
   final VoidCallback onEditBudget;
   final VoidCallback onOpenPlan;
+  final VoidCallback? openSavings;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +221,20 @@ class _DashboardContent extends StatelessWidget {
           onAddTransaction: onAddTransaction,
           onEditBudget: onEditBudget,
         ),
+        if (controller.summary case final summary?)
+          Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: ListTile(
+                  tileColor: AppColors.primaryWash,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  leading: const Icon(Icons.savings_outlined),
+                  title: Text(
+                      'Tabungan • ${Formatters.currency(summary.savings)}'),
+                  subtitle:
+                      Text('Total uang ${Formatters.currency(summary.assets)}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: openSavings)),
         if (controller.hasBudget) ...[
           const SizedBox(height: 18),
           AllocationsSection(controller: controller, onOpenPlan: onOpenPlan),

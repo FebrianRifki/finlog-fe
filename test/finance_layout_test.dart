@@ -105,7 +105,7 @@ void main() {
       dashboard.transactions.add(bonus);
       dashboard.update();
       await tester.pumpAndSettle();
-      expect(find.text('Sisa pemasukan'), findsOneWidget);
+      expect(find.text('Saldo tersedia'), findsOneWidget);
       expect(find.text('Rp 350.000'), findsWidgets);
       dashboard.transactions.clear();
       dashboard.budget.value = const MonthlyBudgetModel(
@@ -162,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Rp 4.200.000'), findsWidgets);
       expect(find.text('Rp 5.875.000'), findsOneWidget);
-      expect(find.text('Rencana bulanan'), findsOneWidget);
+      expect(find.text('Anggaran bulanan'), findsOneWidget);
       plan.budget.value = const MonthlyBudgetModel(
           id: 1, userId: 1, period: '2026-12-01', incomeAmount: 4000000);
       plan.allocations.clear();
@@ -177,7 +177,7 @@ void main() {
       ]);
       plan.update();
       await tester.pumpAndSettle();
-      expect(find.text('Belum ada alokasi'), findsOneWidget);
+      expect(find.text('Belum ada anggaran'), findsOneWidget);
       expect(find.text('Rp 4.000.000'), findsNWidgets(2));
       expect(find.text('Rp 3.528.250'), findsOneWidget);
       await tester.binding.handlePopRoute();

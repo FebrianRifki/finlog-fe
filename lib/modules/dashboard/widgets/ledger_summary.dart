@@ -46,21 +46,22 @@ class LedgerSummary extends StatelessWidget {
           ],
           _SummaryRow(label: 'Total pemasukan', value: totalIncome),
           const SizedBox(height: 10),
-          _SummaryRow(label: 'Dialokasikan', value: controller.totalAllocated),
+          _SummaryRow(
+              label: 'Sudah dianggarkan', value: controller.totalAllocated),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Pengeluaran', value: controller.totalExpense),
           const SizedBox(height: 10),
           const Divider(height: 1),
           const SizedBox(height: 10),
           _SummaryRow(
-            label: 'Belum dialokasikan',
+            label: 'Belum dianggarkan',
             value: unallocated,
             emphasize: true,
             color: unallocated < 0 ? AppColors.danger : AppColors.ink,
           ),
           const SizedBox(height: 10),
           _SummaryRow(
-            label: 'Sisa pemasukan',
+            label: 'Saldo tersedia',
             value: controller.remaining,
             emphasize: true,
             color:

@@ -1,3 +1,5 @@
+import 'package:finlog_fe/data/models/savings.dart';
+import 'package:finlog_fe/data/repositories/savings_api.dart';
 import 'package:get/get.dart';
 
 import 'package:finlog_fe/core/network/api_exceptions.dart';
@@ -32,6 +34,7 @@ class DashboardController extends GetxController {
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
 
+  FinancialSummary? summary;
   int _requestId = 0;
 
   DateTime get month => _period.month;
@@ -64,7 +67,7 @@ class DashboardController extends GetxController {
   // Keep the editable budget separate from income added through transactions.
   int get totalIncome => income + totalRecordedIncome;
 
-  int get remaining => totalIncome - totalExpense;
+  int get remaining => summary?.available ?? totalIncome - totalExpense;
 
   int get transactionCount => transactions.length;
 
@@ -164,12 +167,16 @@ class DashboardController extends GetxController {
                   ),
                 );
 
+      final summaryFuture = Get.isRegistered<SavingsApi>()
+          ? Get.find<SavingsApi>().summary(_period.monthKey)
+          : Future<FinancialSummary?>.value();
       final List<dynamic> loaded = await Future.wait<dynamic>(
-        <Future<dynamic>>[transactionsFuture, allocationsFuture],
+        <Future<dynamic>>[transactionsFuture, allocationsFuture, summaryFuture],
         eagerError: true,
       );
       if (request != _requestId) return;
 
+      summary = loaded.last as FinancialSummary?;
       transactions.assignAll(loaded[0] as List<TransactionModel>);
       allocations.assignAll(loaded[1] as List<BudgetAllocationModel>);
     } on ApiException catch (error) {
@@ -248,6 +255,7 @@ class DashboardController extends GetxController {
   }
 
   void _resetMonth() {
+    summary = null;
     budget.value = null;
     allocations.clear();
     transactions.clear();
